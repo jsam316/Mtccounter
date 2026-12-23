@@ -6,19 +6,39 @@ struct CounterView: View {
     @State private var showingDetails = false
     @State private var showingSaveConfirm = false
     @State private var savedMessage: String?
+    /// Asks the scroll view to bring the counters into view (after the
+    /// service details close, or when the lock is turned on).
+    @State private var scrollToCounters = 0
+
+    private var locked: Bool { appState.countingLocked }
+
+    /// Id of the counting area: the total, both counters and Add Round.
+    private static let countingArea = "countingArea"
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                if horizontalSizeClass == .regular {
-                    iPadContent
-                } else {
-                    phoneContent
+            ScrollViewReader { proxy in
+                ScrollView {
+                    if horizontalSizeClass == .regular {
+                        iPadContent
+                    } else {
+                        phoneContent
+                    }
+                }
+                .onChange(of: scrollToCounters) { _ in
+                    withAnimation(.easeInOut(duration: 0.35)) {
+                        proxy.scrollTo(CounterView.countingArea, anchor: .center)
+                    }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            // While locked the tab bar is hidden, so only counting is possible.
+            .toolbar(locked ? .hidden : .visible, for: .tabBar)
         }
-        .sheet(isPresented: $showingDetails) {
+        .sheet(isPresented: $showingDetails, onDismiss: {
+            // Back from the details: show the counters, ready to count.
+            scrollToCounters += 1
+        }) {
             ServiceDetailsView()
         }
         .confirmationDialog("Save this service?", isPresented: $showingSaveConfirm, titleVisibility: .visible) {
@@ -49,27 +69,36 @@ struct CounterView: View {
     }
 
     private func save() {
+        guard !locked else { return }
         let summary = saveSummary
         appState.saveCurrentRecord()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         savedMessage = summary
     }
 
+    private func toggleLock() {
+        appState.countingLocked.toggle()
+        if appState.countingLocked {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            scrollToCounters += 1 // centre the counting area, as in the web app
+        } else {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+    }
+
     // MARK: - Layout variants
 
     private var phoneContent: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 14) {
             headerView
             serviceDetailsCard
-            grandTotalCard
-            CounterRow(label: "Male", count: $appState.male, color: .blue)
-            CounterRow(label: "Female", count: $appState.female, color: .pink)
-            actionButtons
+            countingArea
             if !appState.rounds.isEmpty {
                 RoundsSectionView()
             }
         }
-        .padding()
+        .padding(.horizontal)
+        .padding(.bottom)
     }
 
     @ViewBuilder private var iPadContent: some View {
@@ -92,23 +121,37 @@ struct CounterView: View {
     @ViewBuilder private var counterColumnContent: some View {
         headerView
         serviceDetailsCard
-        grandTotalCard
-        CounterRow(label: "Male", count: $appState.male, color: .blue)
-        CounterRow(label: "Female", count: $appState.female, color: .pink)
-        actionButtons
+        countingArea
+    }
+
+    /// The total, both counters and Add Round, kept together so they fit on
+    /// one screen and can be scrolled into view as one.
+    private var countingArea: some View {
+        VStack(spacing: 12) {
+            grandTotalCard
+            CounterRow(label: "Male", count: $appState.male, color: .blue)
+            CounterRow(label: "Female", count: $appState.female, color: .pink)
+            actionButtons
+        }
+        .id(CounterView.countingArea)
     }
 
     // MARK: - Shared subviews
 
     private var headerView: some View {
-        VStack(spacing: 4) {
-            Text("MTC Counter")
-                .font(.largeTitle.bold())
-            Text("MarThoma Church Attendance")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("MTC Counter")
+                    .font(.title2.bold())
+                Text("MarThoma Church Attendance")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            Spacer()
         }
         .padding(.top, 8)
+        .disabled(locked)
+        .opacity(locked ? 0.4 : 1)
     }
 
     /// Service details come first: tap to enter the date, parish, celebrant,
@@ -126,8 +169,7 @@ struct CounterView: View {
                     Text(appState.details.recap)
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.primary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
+                        .lineLimit(1)
                     if appState.details.parish.isEmpty && appState.details.celebrant.isEmpty {
                         Text("Tap to add parish, celebrant and sermon")
                             .font(.caption)
@@ -139,32 +181,65 @@ struct CounterView: View {
                     .font(.footnote)
                     .foregroundColor(.secondary)
             }
-            .padding()
+            .padding(.horizontal)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
             .background(Color(.systemGray6))
-            .cornerRadius(16)
+            .cornerRadius(14)
         }
         .buttonStyle(.plain)
+        .disabled(locked)
+        .opacity(locked ? 0.4 : 1)
         .accessibilityLabel("Service details: \(appState.details.recap)")
         .accessibilityHint("Opens the service details")
     }
 
+    private var lockButton: some View {
+        Button(action: toggleLock) {
+            Label(locked ? "Locked" : "Lock", systemImage: locked ? "lock.fill" : "lock.open")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(locked ? Color.orange.opacity(0.18) : Color(.systemGray5))
+                .foregroundColor(locked ? .orange : .secondary)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(locked ? Color.orange.opacity(0.6) : Color.clear, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(locked ? "Counting locked" : "Lock counting")
+        .accessibilityHint(locked ? "Unlocks the rest of the app"
+                                  : "Only the counters and rounds will respond")
+    }
+
     private var grandTotalCard: some View {
-        VStack(spacing: 6) {
-            Text("\(appState.grandTotal)")
-                .font(.system(size: 72, weight: .bold, design: .rounded))
-                .foregroundColor(.indigo)
-            Text("Grand Total")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-            if !appState.rounds.isEmpty {
-                Text("\(appState.rounds.count) round(s) saved")
-                    .font(.caption)
+        VStack(spacing: 4) {
+            HStack {
+                Text("GRAND TOTAL")
+                    .font(.caption2.weight(.semibold))
                     .foregroundColor(.secondary)
+                Spacer()
+                lockButton
+            }
+            Text("\(appState.grandTotal)")
+                .font(.system(size: 56, weight: .bold, design: .rounded))
+                .foregroundColor(.indigo)
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.3), value: appState.grandTotal)
+            Text("Male \(appState.grandMale) · Female \(appState.grandFemale)"
+                 + (appState.rounds.isEmpty ? "" : " · \(appState.rounds.count) round(s)"))
+                .font(.caption)
+                .foregroundColor(.secondary)
+            if locked {
+                Text("Only the counters and rounds respond now. Tap Locked to unlock.")
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.orange)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 2)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding()
+        .padding(.horizontal)
+        .padding(.vertical, 12)
         .background(Color(.systemGray6))
         .cornerRadius(16)
     }
@@ -187,7 +262,8 @@ struct CounterView: View {
             }
             .buttonStyle(.bordered)
             .tint(.green)
-            .disabled(appState.grandTotal == 0)
+            .disabled(appState.grandTotal == 0 || locked)
+            .opacity(locked ? 0.4 : 1)
         }
     }
 }
@@ -246,7 +322,8 @@ struct CounterRow: View {
                 .foregroundColor(color)
                 .accessibilityHidden(true)
         }
-        .padding()
+        .padding(.horizontal)
+        .padding(.vertical, 12)
         .background(color.opacity(0.08))
         .background(Color(.systemGray6))
         .cornerRadius(16)
@@ -279,6 +356,9 @@ struct RoundsSectionView: View {
                         .font(.subheadline)
                         .foregroundColor(.red)
                 }
+                // Clearing every round is blocked while counting is locked.
+                .disabled(appState.countingLocked)
+                .opacity(appState.countingLocked ? 0.4 : 1)
             }
 
             ForEach(Array(appState.rounds.enumerated()), id: \.element.id) { index, round in
@@ -289,6 +369,13 @@ struct RoundsSectionView: View {
                     Spacer()
                     Text("\(round.male)M  \(round.female)F  = \(round.total)")
                         .font(.subheadline.monospacedDigit())
+                    // Remove just this round (a miscount); works while locked.
+                    Button(action: { appState.removeRound(id: round.id) }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(Color(.systemGray3))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove round \(index + 1)")
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
