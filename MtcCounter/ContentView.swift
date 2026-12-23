@@ -59,7 +59,7 @@ struct ContentView: View {
     private var watchMessage: String {
         guard let sheet = appState.incomingWatchOffertory else { return "" }
         var text = "Counted on the watch: \(OffertoryMoney.plain(sheet.totalMinor, sheet.currencyInfo))."
-        if sheet.isSigned { text += " Signed on the watch."
+        if sheet.isSigned { text += " Signed on the watch." }
         if appState.offertory.isSigned {
             text += "\n\nThis phone's sheet is signed, so it can't be changed. Clear its signatures, then send again from the watch."
         } else if appState.offertory.isEmpty {
