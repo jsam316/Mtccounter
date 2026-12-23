@@ -30,6 +30,11 @@
 		B0000000000000000000000C /* WatchCounterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000000D /* WatchCounterView.swift */; };
 		B0000000000000000000000D /* WatchRoundsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000000E /* WatchRoundsView.swift */; };
 		B0000000000000000000000E /* WatchAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000000F /* WatchAppState.swift */; };
+		B0000000000000000000001A /* Offertory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000017 /* Offertory.swift */; };
+		B0000000000000000000001B /* OffertoryData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* OffertoryData.swift */; };
+		B0000000000000000000001C /* WatchOffertoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001C /* WatchOffertoryView.swift */; };
+		B0000000000000000000001D /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001D /* WatchLink.swift */; };
+		B0000000000000000000001E /* PhoneWatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001E /* PhoneWatchLink.swift */; };
 		B0000000000000000000000F /* AttendanceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000010 /* AttendanceRecord.swift (Watch) */; };
 		B00000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000011 /* Assets.xcassets (Watch) */; };
 /* End PBXBuildFile section */
@@ -59,6 +64,9 @@
 		A0000000000000000000000D /* WatchCounterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCounterView.swift; sourceTree = "<group>"; };
 		A0000000000000000000000E /* WatchRoundsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRoundsView.swift; sourceTree = "<group>"; };
 		A0000000000000000000000F /* WatchAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAppState.swift; sourceTree = "<group>"; };
+		A0000000000000000000001C /* WatchOffertoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOffertoryView.swift; sourceTree = "<group>"; };
+		A0000000000000000000001D /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
+		A0000000000000000000001E /* PhoneWatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWatchLink.swift; sourceTree = "<group>"; };
 		A00000000000000000000010 /* AttendanceRecord.swift (Watch) */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendanceRecord.swift; sourceTree = "<group>"; };
 		A00000000000000000000011 /* Assets.xcassets (Watch) */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A00000000000000000000012 /* MtcCounterWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MtcCounterWatch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -111,6 +119,7 @@
 				A00000000000000000000006 /* SettingsView.swift */,
 				A00000000000000000000019 /* OffertoryView.swift */,
 				A0000000000000000000001A /* OffertoryPDF.swift */,
+				A0000000000000000000001E /* PhoneWatchLink.swift */,
 				F00000000000000000000004 /* Models */,
 				A00000000000000000000009 /* Assets.xcassets */,
 			);
@@ -140,6 +149,8 @@
 				A0000000000000000000000C /* WatchContentView.swift */,
 				A0000000000000000000000D /* WatchCounterView.swift */,
 				A0000000000000000000000E /* WatchRoundsView.swift */,
+				A0000000000000000000001C /* WatchOffertoryView.swift */,
+				A0000000000000000000001D /* WatchLink.swift */,
 				A0000000000000000000000F /* WatchAppState.swift */,
 				A00000000000000000000010 /* AttendanceRecord.swift (Watch) */,
 				A00000000000000000000011 /* Assets.xcassets (Watch) */,
@@ -262,6 +273,7 @@
 				B00000000000000000000019 /* ServiceDetails.swift in Sources */,
 				B00000000000000000000017 /* OffertoryView.swift in Sources */,
 				B00000000000000000000018 /* OffertoryPDF.swift in Sources */,
+				B0000000000000000000001E /* PhoneWatchLink.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -275,6 +287,10 @@
 				B0000000000000000000000D /* WatchRoundsView.swift in Sources */,
 				B0000000000000000000000E /* WatchAppState.swift in Sources */,
 				B0000000000000000000000F /* AttendanceRecord.swift in Sources */,
+				B0000000000000000000001A /* Offertory.swift in Sources */,
+				B0000000000000000000001B /* OffertoryData.swift in Sources */,
+				B0000000000000000000001C /* WatchOffertoryView.swift in Sources */,
+				B0000000000000000000001D /* WatchLink.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

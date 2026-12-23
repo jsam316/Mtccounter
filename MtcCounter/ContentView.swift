@@ -39,5 +39,33 @@ struct ContentView: View {
                 .tag(Tab.settings)
         }
         .accentColor(.indigo)
+        .alert("Offertory from Apple Watch",
+               isPresented: Binding(get: { appState.incomingWatchOffertory != nil }, set: { _ in })) {
+            if appState.offertory.isSigned {
+                Button("OK", role: .cancel) { appState.ignoreWatchOffertory() }
+            } else {
+                Button("Use it") {
+                    appState.acceptWatchOffertory()
+                    tab = .offertory
+                }
+                Button("Ignore", role: .cancel) { appState.ignoreWatchOffertory() }
+            }
+        } message: {
+            Text(watchMessage)
+        }
+    }
+
+    /// What arrived from the Watch and what using it will do.
+    private var watchMessage: String {
+        guard let sheet = appState.incomingWatchOffertory else { return "" }
+        var text = "Counted on the watch: \(OffertoryMoney.plain(sheet.totalMinor, sheet.currencyInfo))."
+        if appState.offertory.isSigned {
+            text += "\n\nThis phone's sheet is signed, so it can't be changed. Clear its signatures, then send again from the watch."
+        } else if appState.offertory.isEmpty {
+            text += "\n\nUse it to fill this phone's Offertory sheet."
+        } else {
+            text += "\n\nUsing it replaces the counts on this phone's Offertory sheet."
+        }
+        return text
     }
 }

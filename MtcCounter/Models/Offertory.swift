@@ -285,6 +285,38 @@ struct Offertory: Codable, Equatable {
     }
 }
 
+// MARK: - Watch to iPhone
+
+/// The Watch counts an offertory sheet and sends it to the iPhone, which
+/// asks before using it. Signatures and the PDF stay on the iPhone.
+enum OffertoryTransfer {
+    static let sheetKey = "offertorySheet"
+    static let sentAtKey = "offertorySentAt"
+    /// A sheet is a few KB; anything far larger is not one.
+    static let maxBytes = 256 * 1024
+
+    static func encode(_ sheet: Offertory) -> Data? { try? JSONEncoder().encode(sheet) }
+
+    /// A received sheet, checked like any outside data; nil if unusable or empty.
+    static func decode(_ data: Data) -> Offertory? {
+        guard data.count <= maxBytes,
+              let sheet = try? JSONDecoder().decode(Offertory.self, from: data),
+              !sheet.isEmpty else { return nil }
+        return sheet
+    }
+}
+
+extension Offertory {
+    /// This sheet with the counts and currency counted elsewhere (the Watch),
+    /// keeping this sheet's venue and special column name. Nil when this
+    /// sheet is signed: a signed sheet is never changed.
+    func adopting(_ other: Offertory) -> Offertory? {
+        guard !isSigned else { return nil }
+        return Offertory(currency: other.currency, venue: venue, specialLabel: specialLabel,
+                         counts: other.counts, signatures: [])
+    }
+}
+
 // MARK: - Money as text
 
 enum OffertoryMoney {

@@ -352,5 +352,27 @@ check((try? JSONDecoder().decode(ServiceDetails.self, from: try! JSONEncoder().e
 let lenientDetails = try? JSONDecoder().decode(ServiceDetails.self, from: "{\"service\":5,\"scriptureChapter\":-3,\"parish\":\"P\"}".data(using: .utf8)!)
 check(lenientDetails?.service == "" && lenientDetails?.scriptureChapter == 1 && lenientDetails?.parish == "P", "damaged saved details fall back to defaults")
 
+// MARK: Offertory sent from the Watch
+
+var watchSheet = Offertory.empty(currency: "KWD")
+watchSheet.setUnits(3, .offertory, "20")
+watchSheet.setUnits(2, .upakoshanam, "5")
+let sent = OffertoryTransfer.encode(watchSheet)!
+check(OffertoryTransfer.decode(sent) == watchSheet, "a sheet survives the trip from the watch")
+check(OffertoryTransfer.decode(OffertoryTransfer.encode(Offertory.empty())!) == nil, "an empty sheet is not offered")
+check(OffertoryTransfer.decode(Data("junk".utf8)) == nil, "junk is ignored")
+check(OffertoryTransfer.decode(Data(count: OffertoryTransfer.maxBytes + 1)) == nil, "oversized data is ignored")
+
+var phoneSheet = Offertory.empty(currency: "INR", venue: "Hall of Peace")
+phoneSheet.specialLabel = "Harvest"
+phoneSheet.setUnits(9, .offertory, "500")
+let adopted = phoneSheet.adopting(watchSheet)
+check(adopted?.currency == "KWD" && adopted?.counts == watchSheet.counts, "the watch's counts and currency are used")
+check(adopted?.venue == "Hall of Peace" && adopted?.specialLabel == "Harvest", "the phone's venue and special name are kept")
+check(adopted?.totalMinor == 70000, "total from the watch's counts")
+var signedPhone = phoneSheet
+signedPhone.signatures[0].strokes = [[1, 2, 3, 4]]
+check(signedPhone.adopting(watchSheet) == nil, "a signed sheet is never changed")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)
