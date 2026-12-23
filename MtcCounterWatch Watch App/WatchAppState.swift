@@ -9,6 +9,11 @@ class WatchAppState: ObservableObject {
     @Published var female: Int = 0 { didSet { saveLiveCounts() } }
     @Published var rounds: [Round] = []
 
+    /// Counting lock: while on, the watch stays on the counter screen and
+    /// only the counters and + Round respond, so a brushed screen can't page
+    /// away or clear the rounds. Not saved: the app starts unlocked.
+    @Published var countingLocked = false
+
     var total: Int { male + female }
     var roundMaleTotal: Int { rounds.reduce(0) { $0 + $1.male } }
     var roundFemaleTotal: Int { rounds.reduce(0) { $0 + $1.female } }

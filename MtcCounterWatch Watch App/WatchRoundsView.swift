@@ -61,6 +61,8 @@ struct WatchRoundsView: View {
                     Label("Clear", systemImage: "trash")
                         .font(.caption)
                 }
+                // Clearing every round is blocked while counting is locked.
+                .disabled(appState.countingLocked)
                 .buttonStyle(.bordered)
                 .tint(.red)
             }
