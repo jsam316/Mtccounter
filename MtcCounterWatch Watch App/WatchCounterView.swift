@@ -6,12 +6,20 @@ struct WatchCounterView: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            // Grand total
-            Text("\(appState.grandTotal)")
-                .font(.system(size: 44, weight: .bold, design: .rounded))
-                .foregroundColor(.indigo)
-                .contentTransition(.numericText())
-                .animation(.spring(response: 0.3), value: appState.grandTotal)
+            // Grand total (a lock shows beside it while counting is locked)
+            HStack(spacing: 4) {
+                if appState.countingLocked {
+                    Image(systemName: "lock.fill")
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                        .accessibilityLabel("Locked")
+                }
+                Text("\(appState.grandTotal)")
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .foregroundColor(.indigo)
+                    .contentTransition(.numericText())
+                    .animation(.spring(response: 0.3), value: appState.grandTotal)
+            }
 
             // Male and female across every round and the current count
             Text("M \(appState.grandMale)  ·  F \(appState.grandFemale)")
@@ -34,16 +42,32 @@ struct WatchCounterView: View {
                 color: .pink
             )
 
-            // Add round button
-            Button(action: {
-                // Nothing counted: no empty round, and a different tap to say so.
-                WKInterfaceDevice.current().play(appState.addRound() ? .success : .failure)
-            }) {
-                Label("+ Round", systemImage: "plus.circle")
-                    .font(.caption.bold())
+            HStack(spacing: 6) {
+                // Add round button
+                Button(action: {
+                    // Nothing counted: no empty round, and a different tap to say so.
+                    WKInterfaceDevice.current().play(appState.addRound() ? .success : .failure)
+                }) {
+                    Label("+ Round", systemImage: "plus.circle")
+                        .font(.caption.bold())
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.indigo)
+
+                // Counting lock
+                Button(action: {
+                    appState.countingLocked.toggle()
+                    WKInterfaceDevice.current().play(appState.countingLocked ? .directionDown : .directionUp)
+                }) {
+                    Image(systemName: appState.countingLocked ? "lock.fill" : "lock.open")
+                        .font(.caption.bold())
+                        .foregroundColor(appState.countingLocked ? .orange : .secondary)
+                }
+                .buttonStyle(.bordered)
+                .tint(appState.countingLocked ? .orange : .gray)
+                .frame(width: 44)
+                .accessibilityLabel(appState.countingLocked ? "Counting locked. Tap to unlock" : "Lock counting")
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.indigo)
         }
         .navigationTitle("MTC")
         .navigationBarTitleDisplayMode(.inline)
