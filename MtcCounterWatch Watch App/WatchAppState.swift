@@ -14,6 +14,9 @@ class WatchAppState: ObservableObject {
     /// away or clear the rounds. Not saved: the app starts unlocked.
     @Published var countingLocked = false
 
+    /// The offertory counting sheet on the watch, saved on every change.
+    @Published var offertory: Offertory = Offertory.empty() { didSet { saveOffertory() } }
+
     var total: Int { male + female }
     var roundMaleTotal: Int { rounds.reduce(0) { $0 + $1.male } }
     var roundFemaleTotal: Int { rounds.reduce(0) { $0 + $1.female } }
@@ -55,6 +58,33 @@ class WatchAppState: ObservableObject {
         saveRounds()
     }
 
+    // MARK: - Offertory
+
+    /// Empty the sheet; the currency stays.
+    func clearOffertory() {
+        offertory = Offertory.empty(currency: offertory.currency)
+    }
+
+    /// Switch the sheet's currency and remember the choice. Counts carry over
+    /// only for notes and coins the new currency also has.
+    func setOffertoryCurrency(_ code: String) {
+        guard OffertoryCurrency.find(code) != nil, code != offertory.currency else { return }
+        offertory = offertory.changingCurrency(to: code)
+        defaults.set(code, forKey: "mtc_watch_currency")
+    }
+
+    private func preferredCurrency() -> String {
+        if let saved = defaults.string(forKey: "mtc_watch_currency"), OffertoryCurrency.find(saved) != nil { return saved }
+        if let local = Locale.current.currency?.identifier, OffertoryCurrency.find(local) != nil { return local }
+        return OffertoryCurrency.fallback.code
+    }
+
+    private func saveOffertory() {
+        if let data = try? JSONEncoder().encode(offertory) {
+            defaults.set(data, forKey: "mtc_watch_offertory")
+        }
+    }
+
     private func saveLiveCounts() {
         defaults.set(male, forKey: "mtc_watch_live_male")
         defaults.set(female, forKey: "mtc_watch_live_female")
@@ -70,6 +100,12 @@ class WatchAppState: ObservableObject {
         if let data = defaults.data(forKey: "mtc_rounds"),
            let decoded = try? JSONDecoder().decode([Round].self, from: data) {
             rounds = decoded
+        }
+        if let data = defaults.data(forKey: "mtc_watch_offertory"),
+           let decoded = try? JSONDecoder().decode(Offertory.self, from: data) {
+            offertory = decoded
+        } else {
+            offertory = Offertory.empty(currency: preferredCurrency())
         }
         male = max(0, defaults.integer(forKey: "mtc_watch_live_male"))
         female = max(0, defaults.integer(forKey: "mtc_watch_live_female"))

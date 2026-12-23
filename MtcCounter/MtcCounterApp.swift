@@ -8,6 +8,7 @@ struct MtcCounterApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(appState)
+                .onAppear { PhoneWatchLink.shared.start(appState) }
         }
     }
 }

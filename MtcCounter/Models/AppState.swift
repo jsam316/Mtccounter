@@ -26,6 +26,11 @@ class AppState: ObservableObject {
     /// service details by accident. Not saved: the app starts unlocked.
     @Published var countingLocked = false
 
+    /// An offertory sheet sent from the Apple Watch, waiting for the user to
+    /// use it or ignore it.
+    @Published var incomingWatchOffertory: Offertory?
+    private var incomingWatchSentAt: Double = 0
+
     /// Parish and celebrant last used, offered again for the next service.
     @Published var lastParish: String = ""
     @Published var lastCelebrant: String = ""
@@ -154,6 +159,35 @@ class AppState: ObservableObject {
         if !details.parish.isEmpty { return details.parish }
         if !lastParish.isEmpty { return lastParish }
         return parishes.count == 1 ? parishes[0] : ""
+    }
+
+    // MARK: - Offertory from the Watch
+
+    /// A sheet arrived from the Watch. Each sheet is offered once.
+    func receiveWatchOffertory(_ data: Data, sentAt: Double) {
+        guard sentAt > defaults.double(forKey: "mtc_watch_sheet_handled") else { return }
+        guard let sheet = OffertoryTransfer.decode(data) else {
+            defaults.set(sentAt, forKey: "mtc_watch_sheet_handled")
+            return
+        }
+        incomingWatchSentAt = sentAt
+        incomingWatchOffertory = sheet
+    }
+
+    /// Use the Watch's counts on this phone's sheet (not if it is signed).
+    func acceptWatchOffertory() {
+        if let incoming = incomingWatchOffertory, let adopted = offertory.adopting(incoming) {
+            offertory = adopted
+            defaults.set(offertory.currency, forKey: "mtc_currency")
+        }
+        finishWatchOffertory()
+    }
+
+    func ignoreWatchOffertory() { finishWatchOffertory() }
+
+    private func finishWatchOffertory() {
+        defaults.set(incomingWatchSentAt, forKey: "mtc_watch_sheet_handled")
+        incomingWatchOffertory = nil
     }
 
     /// An empty sheet for the next service; the currency and venue stay.
