@@ -21,6 +21,11 @@ class AppState: ObservableObject {
     /// every change, and stored with the record when the service is saved.
     @Published var offertory: Offertory = Offertory.empty() { didSet { saveOffertory() } }
 
+    /// Counting lock: while on, only the counters and rounds respond, so a
+    /// phone held in the hand or pocket can't hit Save, the tabs or the
+    /// service details by accident. Not saved: the app starts unlocked.
+    @Published var countingLocked = false
+
     /// Parish and celebrant last used, offered again for the next service.
     @Published var lastParish: String = ""
     @Published var lastCelebrant: String = ""
@@ -53,6 +58,12 @@ class AppState: ObservableObject {
 
     func removeRound(at offsets: IndexSet) {
         rounds.remove(atOffsets: offsets)
+        saveRounds()
+    }
+
+    /// Remove one round (a miscount) and keep the others.
+    func removeRound(id: UUID) {
+        rounds.removeAll { $0.id == id }
         saveRounds()
     }
 
