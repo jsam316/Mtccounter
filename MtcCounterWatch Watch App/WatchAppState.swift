@@ -60,7 +60,7 @@ class WatchAppState: ObservableObject {
 
     // MARK: - Offertory
 
-    /// Empty the sheet; the currency stays.
+    /// Empty the sheet (signatures too); the currency stays.
     func clearOffertory() {
         offertory = Offertory.empty(currency: offertory.currency)
     }
@@ -71,6 +71,32 @@ class WatchAppState: ObservableObject {
         guard OffertoryCurrency.find(code) != nil, code != offertory.currency else { return }
         offertory = offertory.changingCurrency(to: code)
         defaults.set(code, forKey: "mtc_watch_currency")
+    }
+
+    // MARK: - Signatures (the same rules as the iPhone)
+
+    /// Add a pen stroke to a signature. An empty sheet can't be signed.
+    func addSignatureStroke(_ index: Int, _ stroke: [Int]) {
+        guard !offertory.isEmpty, offertory.signatures.indices.contains(index),
+              offertory.signatures[index].strokes.count < OffertorySignature.maxStrokes,
+              stroke.count >= 2 else { return }
+        offertory.signatures[index].strokes.append(stroke)
+        offertory.signatures[index].normalize()
+    }
+
+    func clearSignature(_ index: Int) {
+        guard offertory.signatures.indices.contains(index) else { return }
+        offertory.signatures[index].strokes = []
+    }
+
+    func setSignatureColor(_ index: Int, _ key: String) {
+        guard offertory.signatures.indices.contains(index), OffertorySignature.isInk(key) else { return }
+        offertory.signatures[index].color = key
+    }
+
+    func setSignatureName(_ index: Int, _ name: String) {
+        guard offertory.signatures.indices.contains(index) else { return }
+        offertory.signatures[index].name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
     }
 
     private func preferredCurrency() -> String {

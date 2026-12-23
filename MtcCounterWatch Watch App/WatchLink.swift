@@ -36,6 +36,10 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
             status = "Couldn't prepare the sheet to send."
             return
         }
+        guard data.count <= OffertoryTransfer.maxBytes else {
+            status = "The signatures are too detailed to send. Clear them and sign again."
+            return
+        }
         do {
             try session.updateApplicationContext([
                 OffertoryTransfer.sheetKey: data,

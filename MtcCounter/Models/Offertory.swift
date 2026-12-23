@@ -307,13 +307,13 @@ enum OffertoryTransfer {
 }
 
 extension Offertory {
-    /// This sheet with the counts and currency counted elsewhere (the Watch),
-    /// keeping this sheet's venue and special column name. Nil when this
-    /// sheet is signed: a signed sheet is never changed.
+    /// This sheet with the counts, currency and signatures from elsewhere
+    /// (the Watch), keeping this sheet's venue and special column name. Nil
+    /// when this sheet is signed: a signed sheet is never changed.
     func adopting(_ other: Offertory) -> Offertory? {
         guard !isSigned else { return nil }
         return Offertory(currency: other.currency, venue: venue, specialLabel: specialLabel,
-                         counts: other.counts, signatures: [])
+                         counts: other.counts, signatures: other.signatures)
     }
 }
 
