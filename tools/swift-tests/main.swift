@@ -373,6 +373,15 @@ check(adopted?.totalMinor == 70000, "total from the watch's counts")
 var signedPhone = phoneSheet
 signedPhone.signatures[0].strokes = [[1, 2, 3, 4]]
 check(signedPhone.adopting(watchSheet) == nil, "a signed sheet is never changed")
+check(adopted?.isSigned == false, "an unsigned watch sheet arrives unsigned")
+var signedOnWatch = watchSheet
+signedOnWatch.signatures[0] = OffertorySignature(name: "Thomas Mathew", strokes: [[100, 500, 300, 200]], color: "navy")
+let fromSignedWatch = OffertoryTransfer.decode(OffertoryTransfer.encode(signedOnWatch)!)
+check(fromSignedWatch?.signatures[0] == signedOnWatch.signatures[0], "a watch signature survives the trip")
+let adoptedSigned = phoneSheet.adopting(fromSignedWatch!)
+check(adoptedSigned?.isSigned == true && adoptedSigned?.signatures[0].name == "Thomas Mathew"
+      && adoptedSigned?.signatures[0].color == "navy", "the watch's signatures come with its sheet")
+check(adoptedSigned.map { $0.report(parish: "", isoDate: "").signatures[0].strokes.count } == 1, "and reach the PDF")
 
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

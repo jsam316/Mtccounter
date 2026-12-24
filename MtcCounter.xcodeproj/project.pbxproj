@@ -35,6 +35,8 @@
 		B0000000000000000000001C /* WatchOffertoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001C /* WatchOffertoryView.swift */; };
 		B0000000000000000000001D /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001D /* WatchLink.swift */; };
 		B0000000000000000000001E /* PhoneWatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001E /* PhoneWatchLink.swift */; };
+		B0000000000000000000001F /* SignaturePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001F /* SignaturePad.swift */; };
+		B00000000000000000000020 /* SignaturePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001F /* SignaturePad.swift */; };
 		B0000000000000000000000F /* AttendanceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000010 /* AttendanceRecord.swift (Watch) */; };
 		B00000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000011 /* Assets.xcassets (Watch) */; };
 /* End PBXBuildFile section */
@@ -67,6 +69,7 @@
 		A0000000000000000000001C /* WatchOffertoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOffertoryView.swift; sourceTree = "<group>"; };
 		A0000000000000000000001D /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
 		A0000000000000000000001E /* PhoneWatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWatchLink.swift; sourceTree = "<group>"; };
+		A0000000000000000000001F /* SignaturePad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignaturePad.swift; sourceTree = "<group>"; };
 		A00000000000000000000010 /* AttendanceRecord.swift (Watch) */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendanceRecord.swift; sourceTree = "<group>"; };
 		A00000000000000000000011 /* Assets.xcassets (Watch) */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A00000000000000000000012 /* MtcCounterWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MtcCounterWatch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -120,6 +123,7 @@
 				A00000000000000000000019 /* OffertoryView.swift */,
 				A0000000000000000000001A /* OffertoryPDF.swift */,
 				A0000000000000000000001E /* PhoneWatchLink.swift */,
+				A0000000000000000000001F /* SignaturePad.swift */,
 				F00000000000000000000004 /* Models */,
 				A00000000000000000000009 /* Assets.xcassets */,
 			);
@@ -274,6 +278,7 @@
 				B00000000000000000000017 /* OffertoryView.swift in Sources */,
 				B00000000000000000000018 /* OffertoryPDF.swift in Sources */,
 				B0000000000000000000001E /* PhoneWatchLink.swift in Sources */,
+				B0000000000000000000001F /* SignaturePad.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -291,6 +296,7 @@
 				B0000000000000000000001B /* OffertoryData.swift in Sources */,
 				B0000000000000000000001C /* WatchOffertoryView.swift in Sources */,
 				B0000000000000000000001D /* WatchLink.swift in Sources */,
+				B00000000000000000000020 /* SignaturePad.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
