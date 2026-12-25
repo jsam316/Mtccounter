@@ -21,7 +21,8 @@ xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 data = json.load(sys.stdin)["devices"]
 runtimes = sorted((r for r in data if "iOS" in r), reverse=True)
-wanted = ["iPad mini", "iPad Air 11", "iPad Air 13", "iPad Pro 11", "iPad Pro 13", r"iPad \(", "iPhone 16 Pro$", "iPhone SE"]
+wanted = ["iPad mini", "iPad Air 11", "iPad Air 13", "iPad Pro 11", "iPad Pro 13", r"iPad \(",
+          r"iPhone 1[6-9] Pro$", r"iPhone (SE|1[6-9]e)"]
 seen = set()
 for pattern in wanted:
     for r in runtimes:
@@ -59,3 +60,12 @@ while IFS='|' read -r UDID NAME; do
   xcrun simctl shutdown "$UDID" || true
 done < build/devices.txt
 ls -la "$OUT"
+
+# Also print each screenshot into the log as a small JPEG (base64, in
+# chunks), so it can be read where the uploaded files can't be downloaded.
+mkdir -p build/small
+for f in "$OUT"/*.png; do
+  n=$(basename "$f" .png)
+  sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out "build/small/$n.jpg" >/dev/null
+  base64 -i "build/small/$n.jpg" | tr -d '\n' | fold -w 60000 | awk -v n="$n" '{ print "MTCSHOT " n " " NR " " $0 }'
+done
