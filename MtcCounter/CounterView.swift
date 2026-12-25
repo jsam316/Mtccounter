@@ -11,8 +11,16 @@ struct CounterView: View {
     @State private var scrollToCounters = 0
 
     private var locked: Bool { appState.countingLocked }
+    /// The height the counter screen has, to fit the counters on it.
+    @State private var screenHeight: CGFloat = 1000
     /// iPad (and other wide screens): everything is drawn larger.
     private var large: Bool { horizontalSizeClass == .regular }
+    /// How big to draw the counters: an iPad in landscape (other than the
+    /// 13-inch) is short, so the counters are tighter there to fit on screen.
+    private var size: CounterSize {
+        guard large else { return .phone }
+        return screenHeight >= 900 ? .pad : .padShort
+    }
 
     /// Id of the counting area: the total, both counters and Add Round.
     private static let countingArea = "countingArea"
@@ -34,6 +42,8 @@ struct CounterView: View {
                     }
                 }
             }
+            .onAppear { screenHeight = geo.size.height }
+            .onChange(of: geo.size.height) { screenHeight = $0 }
             }
             .toolbar(.hidden, for: .navigationBar)
             // While locked the tab bar is hidden, so only counting is possible.
@@ -115,17 +125,18 @@ struct CounterView: View {
     /// ones (portrait mini, iPad, Air/Pro 11-inch) put them underneath.
     @ViewBuilder private func iPadContent(_ size: CGSize) -> some View {
         let sideBySide = size.width >= 1000 && !appState.rounds.isEmpty
+        let gap: CGFloat = self.size == .padShort ? 12 : 20
         Group {
             if sideBySide {
                 HStack(alignment: .top, spacing: 28) {
-                    VStack(spacing: 20) { counterColumnContent }
+                    VStack(spacing: gap) { counterColumnContent }
                         .frame(maxWidth: .infinity)
                     RoundsSectionView(large: true)
                         .frame(width: min(400, size.width * 0.34))
                 }
                 .frame(maxWidth: 1180)
             } else {
-                VStack(spacing: 20) {
+                VStack(spacing: gap) {
                     counterColumnContent
                     if !appState.rounds.isEmpty {
                         RoundsSectionView(large: true)
@@ -135,7 +146,7 @@ struct CounterView: View {
             }
         }
         .padding(.horizontal, 32)
-        .padding(.vertical, 24)
+        .padding(.vertical, self.size == .padShort ? 12 : 24)
         .frame(maxWidth: .infinity, minHeight: size.height, alignment: .center)
     }
 
@@ -148,10 +159,10 @@ struct CounterView: View {
     /// The total, both counters and Add Round, kept together so they fit on
     /// one screen and can be scrolled into view as one.
     private var countingArea: some View {
-        VStack(spacing: large ? 16 : 12) {
+        VStack(spacing: size == .pad ? 16 : 12) {
             grandTotalCard
-            CounterRow(label: "Male", count: $appState.male, color: .blue, large: large)
-            CounterRow(label: "Female", count: $appState.female, color: .pink, large: large)
+            CounterRow(label: "Male", count: $appState.male, color: .blue, size: size)
+            CounterRow(label: "Female", count: $appState.female, color: .pink, size: size)
             actionButtons
         }
         .id(CounterView.countingArea)
@@ -163,7 +174,7 @@ struct CounterView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("MTC Counter")
-                    .font(large ? .largeTitle.bold() : .title2.bold())
+                    .font(size == .pad ? .largeTitle.bold() : (large ? .title.bold() : .title2.bold()))
                 Text("MarThoma Church Attendance")
                     .font(large ? .subheadline : .caption)
                     .foregroundColor(.secondary)
@@ -203,7 +214,7 @@ struct CounterView: View {
                     .foregroundColor(.secondary)
             }
             .padding(.horizontal)
-            .padding(.vertical, large ? 14 : 10)
+            .padding(.vertical, size == .pad ? 14 : 10)
             .frame(maxWidth: .infinity)
             .background(Color(.systemGray6))
             .cornerRadius(14)
@@ -242,7 +253,7 @@ struct CounterView: View {
                 lockButton
             }
             Text("\(appState.grandTotal)")
-                .font(.system(size: large ? 88 : 56, weight: .bold, design: .rounded))
+                .font(.system(size: size.total, weight: .bold, design: .rounded))
                 .foregroundColor(.indigo)
                 .contentTransition(.numericText())
                 .animation(.spring(response: 0.3), value: appState.grandTotal)
@@ -260,7 +271,7 @@ struct CounterView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal)
-        .padding(.vertical, large ? 20 : 12)
+        .padding(.vertical, size == .pad ? 20 : 12)
         .background(Color(.systemGray6))
         .cornerRadius(16)
     }
@@ -293,6 +304,18 @@ struct CounterView: View {
 
 // MARK: - Counter Row
 
+/// How big the counters are drawn: phone, iPad, or iPad on a short
+/// (landscape) screen.
+enum CounterSize {
+    case phone, pad, padShort
+
+    var total: CGFloat { switch self { case .phone: return 56; case .pad: return 88; case .padShort: return 68 } }
+    var count: CGFloat { switch self { case .phone: return 44; case .pad: return 68; case .padShort: return 58 } }
+    var countWidth: CGFloat { switch self { case .phone: return 80; case .pad: return 130; case .padShort: return 112 } }
+    var button: CGFloat { switch self { case .phone: return 38; case .pad: return 56; case .padShort: return 48 } }
+    var rowPadding: CGFloat { switch self { case .phone: return 12; case .pad: return 26; case .padShort: return 12 } }
+}
+
 /// The whole row is the +1 target (easier to hit while counting a moving
 /// line without looking down). The − button stays for corrections, and its
 /// tap never also adds one.
@@ -301,7 +324,8 @@ struct CounterRow: View {
     @Binding var count: Int
     let color: Color
     /// Bigger on iPad.
-    var large = false
+    var size = CounterSize.phone
+    private var large: Bool { size != .phone }
 
     private func increment() {
         count += 1
@@ -330,16 +354,16 @@ struct CounterRow: View {
                 }
             }) {
                 Image(systemName: "minus.circle.fill")
-                    .font(.system(size: large ? 56 : 38))
+                    .font(.system(size: size.button))
                     .foregroundColor(count > 0 ? color : Color(.systemGray4))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Subtract one \(label.lowercased())")
 
             Text("\(count)")
-                .font(.system(size: large ? 68 : 44, weight: .bold, design: .rounded))
+                .font(.system(size: size.count, weight: .bold, design: .rounded))
                 .foregroundColor(.primary)
-                .frame(width: large ? 130 : 80, alignment: .center)
+                .frame(width: size.countWidth, alignment: .center)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
                 .contentTransition(.numericText())
@@ -347,12 +371,12 @@ struct CounterRow: View {
                 .accessibilityHidden(true)
 
             Image(systemName: "plus.circle.fill")
-                .font(.system(size: large ? 56 : 38))
+                .font(.system(size: size.button))
                 .foregroundColor(color)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, large ? 24 : 16)
-        .padding(.vertical, large ? 26 : 12)
+        .padding(.vertical, size.rowPadding)
         .background(color.opacity(0.08))
         .background(Color(.systemGray6))
         .cornerRadius(16)
