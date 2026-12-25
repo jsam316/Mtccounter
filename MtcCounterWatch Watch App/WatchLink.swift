@@ -1,20 +1,40 @@
 import Foundation
 import WatchConnectivity
 
-/// Sends the offertory sheet counted on the Watch to the iPhone app. The
-/// latest sheet sent is delivered when the iPhone app next runs, and the
-/// iPhone asks before using it.
+/// Talks to the iPhone app. Sends the offertory sheet counted on the Watch
+/// (delivered when the iPhone app next runs; it asks before using it), and
+/// receives the offertory statistics worked out from the iPhone's records.
 final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
     static let shared = WatchLink()
+    private weak var appState: WatchAppState?
 
     /// What happened to the last send, shown under the button.
     @Published var status: String?
 
-    func start() {
+    func start(_ appState: WatchAppState) {
+        self.appState = appState
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         session.delegate = self
-        if session.activationState != .activated { session.activate() }
+        if session.activationState == .activated {
+            receive(session.receivedApplicationContext)
+        } else {
+            session.activate()
+        }
+    }
+
+    private func start() {
+        if let appState = appState { start(appState) }
+    }
+
+    private func receive(_ context: [String: Any]) {
+        guard let data = context[OffertoryStatsReport.key] as? Data,
+              let report = OffertoryStatsReport.decode(data) else { return }
+        DispatchQueue.main.async { [weak self] in self?.appState?.updateStatistics(report) }
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        receive(applicationContext)
     }
 
     func send(_ sheet: Offertory) {
@@ -52,5 +72,8 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
-                 error: Error?) {}
+                 error: Error?) {
+        // Statistics the iPhone sent while this app wasn't running.
+        if activationState == .activated { receive(session.receivedApplicationContext) }
+    }
 }

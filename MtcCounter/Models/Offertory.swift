@@ -285,6 +285,93 @@ struct Offertory: Codable, Equatable {
     }
 }
 
+// MARK: - Statistics sent to the Watch
+
+/// Offertory statistics worked out on the iPhone from its saved records and
+/// sent to the Watch, which keeps no records of its own. One block per
+/// period (this month, this year, all time), each with figures per currency.
+struct OffertoryStatsReport: Codable, Equatable {
+    struct Figures: Codable, Equatable {
+        var currency: String
+        var services: Int
+        var total: Int
+        var average: Int
+        var highest: Int
+        var lowest: Int
+        /// Column raw value → amount in minor units.
+        var columns: [String: Int]
+
+        var currencyInfo: OffertoryCurrency { OffertoryCurrency.find(currency) ?? OffertoryCurrency.fallback }
+
+        func amount(_ column: OffertoryColumn) -> Int { columns[column.rawValue] ?? 0 }
+
+        /// The form's four columns, plus an extra column only when it was used.
+        var columnsShown: [OffertoryColumn] {
+            OffertoryColumn.allCases.filter { !$0.isExtra || amount($0) > 0 }
+        }
+
+        /// Whole-percent share of the total.
+        func share(_ column: OffertoryColumn) -> Int {
+            total > 0 ? Int((Double(amount(column)) / Double(total) * 100).rounded()) : 0
+        }
+    }
+
+    struct Period: Codable, Equatable {
+        /// "month", "year" or "all".
+        var key: String
+        var label: String
+        /// Most used currency first.
+        var figures: [Figures]
+    }
+
+    var generatedAt: Date
+    var periods: [Period]
+
+    static let key = "offertoryStats"
+    static let maxBytes = 64 * 1024
+
+    /// Work out the report from saved services: each one's date ("2026-11-10")
+    /// and offertory sheet.
+    static func make(from services: [(isoDate: String, sheet: Offertory)], now: Date = Date(),
+                     calendar: Calendar = .current, locale: Locale = .current) -> OffertoryStatsReport {
+        let iso = DateFormatter()
+        iso.calendar = Calendar(identifier: .gregorian)
+        iso.locale = Locale(identifier: "en_US_POSIX")
+        iso.timeZone = calendar.timeZone
+        iso.dateFormat = "yyyy-MM-dd"
+        let today = iso.string(from: now)
+        let label = DateFormatter()
+        label.locale = locale
+        label.timeZone = calendar.timeZone
+        label.setLocalizedDateFormatFromTemplate("MMMMyyyy")
+        let monthLabel = label.string(from: now)
+        label.setLocalizedDateFormatFromTemplate("yyyy")
+        let yearLabel = label.string(from: now)
+
+        func period(_ key: String, _ title: String, prefix: String) -> Period {
+            let sheets = services.filter { prefix.isEmpty || $0.isoDate.hasPrefix(prefix) }.map { $0.sheet }
+            let figures = OffertorySummary.currencies(in: sheets).map { c -> Figures in
+                let s = OffertorySummary.summarize(sheets, currency: c.code)
+                var cols: [String: Int] = [:]
+                for col in OffertoryColumn.allCases { cols[col.rawValue] = s.columns[col] ?? 0 }
+                return Figures(currency: c.code, services: s.services, total: s.total, average: s.average,
+                               highest: s.highest, lowest: s.lowest, columns: cols)
+            }
+            return Period(key: key, label: title, figures: figures)
+        }
+        return OffertoryStatsReport(generatedAt: now, periods: [
+            period("month", monthLabel, prefix: String(today.prefix(7))),
+            period("year", yearLabel, prefix: String(today.prefix(4))),
+            period("all", "All time", prefix: ""),
+        ])
+    }
+
+    static func decode(_ data: Data) -> OffertoryStatsReport? {
+        guard data.count <= maxBytes else { return nil }
+        return try? JSONDecoder().decode(OffertoryStatsReport.self, from: data)
+    }
+}
+
 // MARK: - Watch to iPhone
 
 /// The Watch counts an offertory sheet and sends it to the iPhone, which
