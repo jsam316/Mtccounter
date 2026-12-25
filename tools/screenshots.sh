@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Screenshots of every iPhone app screen on several iPad models (and one
+# iPhone), portrait and landscape, with sample data, so the layout can be
+# checked on each model. Needs macOS with Xcode. Used by
+# .github/workflows/ios-screenshots.yml; output in build/screenshots.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+OUT=build/screenshots
+mkdir -p "$OUT"
+
+xcodebuild build -quiet \
+  -project MtcCounter.xcodeproj -scheme MtcCounter -configuration Debug \
+  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO
+APP=$(find build/dd/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+BUNDLE=com.mtc.counter
+echo "App: $APP"
+
+# One simulator per model, newest iOS first: "udid|name" lines.
+xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+data = json.load(sys.stdin)["devices"]
+runtimes = sorted((r for r in data if "iOS" in r), reverse=True)
+wanted = ["iPad mini", "iPad Air 11", "iPad Air 13", "iPad Pro 11", "iPad Pro 13", r"iPad \(", "iPhone 16 Pro$", "iPhone SE"]
+seen = set()
+for pattern in wanted:
+    for r in runtimes:
+        hit = next((d for d in data[r] if re.search(pattern, d["name"]) and d["name"] not in seen), None)
+        if hit:
+            seen.add(hit["name"]); print(hit["udid"] + "|" + hit["name"]); break
+' > build/devices.txt
+cat build/devices.txt
+
+# name|launch arguments
+SHOTS='counter|-mtcTab counter
+counter-locked|-mtcTab counter -mtcLocked
+details|-mtcTab counter -mtcDetails
+offertory|-mtcTab offertory
+history|-mtcTab history
+settings|-mtcTab settings
+counter-landscape|-mtcTab counter -mtcLandscape
+offertory-landscape|-mtcTab offertory -mtcLandscape'
+
+while IFS='|' read -r UDID NAME; do
+  [ -n "$UDID" ] || continue
+  SLUG=$(echo "$NAME" | tr -c 'A-Za-z0-9' '-' | tr -s '-' | sed 's/-$//')
+  echo "== $NAME"
+  xcrun simctl boot "$UDID" 2>/dev/null || true
+  xcrun simctl bootstatus "$UDID" -b >/dev/null
+  xcrun simctl status_bar "$UDID" override --time 9:41 2>/dev/null || true
+  xcrun simctl install "$UDID" "$APP"
+  while IFS='|' read -r SHOT ARGS; do
+    xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+    # shellcheck disable=SC2086
+    xcrun simctl launch "$UDID" "$BUNDLE" -mtcScreenshot $ARGS >/dev/null
+    sleep 5
+    xcrun simctl io "$UDID" screenshot "$OUT/$SLUG--$SHOT.png" >/dev/null 2>&1 || echo "  (no screenshot for $SHOT)"
+  done <<< "$SHOTS"
+  xcrun simctl shutdown "$UDID" || true
+done < build/devices.txt
+ls -la "$OUT"

@@ -35,6 +35,11 @@ struct CounterView: View {
             // While locked the tab bar is hidden, so only counting is possible.
             .toolbar(locked ? .hidden : .visible, for: .tabBar)
         }
+        .onAppear {
+            #if DEBUG
+            if ScreenshotMode.showDetails { showingDetails = true }
+            #endif
+        }
         .sheet(isPresented: $showingDetails, onDismiss: {
             // Back from the details: show the counters, ready to count.
             scrollToCounters += 1

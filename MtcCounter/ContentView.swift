@@ -2,7 +2,20 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
-    @State private var tab = Tab.counter
+    @State private var tab = ContentView.firstTab
+
+    private static var firstTab: Tab {
+        #if DEBUG
+        switch ScreenshotMode.isOn ? ScreenshotMode.tab : "" {
+        case "offertory": return .offertory
+        case "history": return .history
+        case "settings": return .settings
+        default: return .counter
+        }
+        #else
+        return .counter
+        #endif
+    }
 
     enum Tab { case counter, offertory, history, settings }
 

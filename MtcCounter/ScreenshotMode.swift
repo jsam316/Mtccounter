@@ -1,0 +1,90 @@
+#if DEBUG
+import SwiftUI
+import UIKit
+
+/// Debug builds only: launch options used by tools/screenshots.sh to take
+/// screenshots of every screen on several iPhone and iPad simulators, with
+/// sample data, so layout can be checked on each model. Not in release builds.
+///
+///   -mtcScreenshot           fill the app with sample data
+///   -mtcTab <name>           open counter, offertory, history or settings
+///   -mtcDetails              open the service details over the counter
+///   -mtcLocked               turn the counting lock on
+///   -mtcLandscape            turn the screen to landscape
+enum ScreenshotMode {
+    private static let args = ProcessInfo.processInfo.arguments
+
+    static var isOn: Bool { args.contains("-mtcScreenshot") }
+    static var tab: String { value("-mtcTab") ?? "counter" }
+    static var showDetails: Bool { isOn && args.contains("-mtcDetails") }
+
+    private static func value(_ key: String) -> String? {
+        guard let i = args.firstIndex(of: key), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+
+    private static func day(_ iso: String) -> Date { Lectionary.date(fromISO: iso) ?? Date() }
+
+    /// Fill the app with a realistic service in progress and saved history.
+    static func seed(_ appState: AppState) {
+        guard isOn else { return }
+        appState.parishes = ["St. Thomas Mar Thoma Church - Kuwait", "Ebenezer"]
+        appState.celebrants = ["Rev. Thomas Mathew", "Rev. John Varghese"]
+
+        var details = ServiceDetails()
+        details.serviceDate = day("2026-11-10")
+        details.service = "Morning"
+        details.parish = "St. Thomas Mar Thoma Church - Kuwait"
+        details.celebrant = "Rev. Thomas Mathew"
+        details.applyLectionary()
+        appState.details = details
+
+        appState.rounds = [Round(male: 42, female: 51, timestamp: day("2026-11-10")),
+                           Round(male: 38, female: 47, timestamp: day("2026-11-10"))]
+        appState.male = 6
+        appState.female = 9
+
+        var sheet = Offertory.empty(currency: "KWD", venue: "NECK - Hall of Peace")
+        sheet.specialLabel = "Family Day"
+        for (label, units) in ["10": 2, "1": 36, "0.500": 23, "0.250": 18, "0.100": 1, "0.050": 2] {
+            sheet.setUnits(units, .offertory, label)
+        }
+        sheet.setUnits(2, .birthday, "5")
+        sheet.setUnits(4, .wedding, "10")
+        sheet.setUnits(2, .special, "20")
+        sheet.setUnits(6, .special, "10")
+        appState.offertory = sheet
+
+        func record(_ iso: String, _ m: Int, _ f: Int, _ kwd: [String: Int]) -> AttendanceRecord {
+            var s = Offertory.empty(currency: "KWD", venue: "NECK - Hall of Peace")
+            for (label, units) in kwd { s.setUnits(units, .offertory, label) }
+            s.signatures[0] = OffertorySignature(name: "Thomas Mathew",
+                                                 strokes: [[80, 600, 200, 250, 330, 700, 460, 300, 600, 650, 760, 380]],
+                                                 color: "navy")
+            let d = day(iso)
+            let f2 = DateFormatter()
+            f2.dateStyle = .long
+            return AttendanceRecord(date: f2.string(from: d), isoDate: iso, service: "", parish: details.parish,
+                                    celebrant: details.celebrant, sermon: "Trusting in a Caring God",
+                                    scriptureReference: "Matthew 6:19-34", rounds: [], totalMale: m, totalFemale: f,
+                                    notes: "", savedDate: d, offertory: s)
+        }
+        appState.records = [
+            record("2026-11-03", 78, 99, ["20": 4, "10": 3, "1": 12]),
+            record("2026-10-27", 74, 92, ["20": 3, "10": 4, "1": 20]),
+            record("2026-10-20", 80, 95, ["20": 5, "1": 9]),
+        ]
+        appState.countingLocked = args.contains("-mtcLocked")
+    }
+
+    /// Turn the screen to landscape when asked.
+    static func rotateIfAsked() {
+        guard isOn, args.contains("-mtcLandscape") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+            }
+        }
+    }
+}
+#endif
