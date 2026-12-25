@@ -45,7 +45,7 @@ enum ScreenshotMode {
         appState.female = 9
 
         var sheet = Offertory.empty(currency: "KWD", venue: "NECK - Hall of Peace")
-        sheet.specialLabel = "Family Day"
+        sheet.specialLabel = "Harvest"
         for (label, units) in ["10": 2, "1": 36, "0.500": 23, "0.250": 18, "0.100": 1, "0.050": 2] {
             sheet.setUnits(units, .offertory, label)
         }

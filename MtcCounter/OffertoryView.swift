@@ -36,6 +36,7 @@ struct OffertoryView: View {
                 signatureSection
                 exportSection
             }
+            .readableWidth()
             .navigationTitle("Offertory")
             .sheet(isPresented: $showingShare) {
                 ActivityView(activityItems: shareItems)
@@ -162,11 +163,15 @@ struct OffertoryView: View {
                 Text(OffertoryMoney.format(columnTotal, info)).fontWeight(.bold).monospacedDigit()
             }
         } header: {
-            HStack {
+            // Lined up with the columns below.
+            HStack(spacing: 10) {
                 Text("Note / coin")
-                Spacer()
+                    .fixedSize()
+                    .frame(width: 64, alignment: .leading)
+                Text("×").hidden()
                 Text("Unit")
-                Spacer()
+                    .frame(width: 76)
+                Spacer(minLength: 4)
                 Text(info.code)
             }
         }

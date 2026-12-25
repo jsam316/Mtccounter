@@ -83,3 +83,42 @@ struct ContentView: View {
         return text
     }
 }
+
+// MARK: - iPad reading width
+
+/// On iPad, keeps a form or list to a comfortable width in the middle of the
+/// screen instead of stretching each row from edge to edge, where a count and
+/// its amount end up far apart. Phones are unchanged.
+struct ReadableWidth: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    var maxWidth: CGFloat
+    @State private var width: CGFloat = 0
+
+    private var margin: CGFloat {
+        sizeClass == .regular ? max(0, (width - maxWidth) / 2) : 0
+    }
+
+    func body(content: Content) -> some View {
+        Group {
+            if #available(iOS 17.0, *) {
+                content.contentMargins(.horizontal, margin, for: .scrollContent)
+            } else {
+                content
+                    .scrollContentBackground(.hidden)
+                    .padding(.horizontal, margin)
+                    .background(Color(.systemGroupedBackground))
+            }
+        }
+        .background(GeometryReader { geo in
+            Color.clear
+                .onAppear { width = geo.size.width }
+                .onChange(of: geo.size.width) { width = $0 }
+        })
+    }
+}
+
+extension View {
+    func readableWidth(_ maxWidth: CGFloat = 720) -> some View {
+        modifier(ReadableWidth(maxWidth: maxWidth))
+    }
+}
