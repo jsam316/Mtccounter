@@ -11,16 +11,27 @@ struct CounterView: View {
     @State private var scrollToCounters = 0
 
     private var locked: Bool { appState.countingLocked }
+    /// The height the counter screen has, to fit the counters on it.
+    @State private var screenHeight: CGFloat = 1000
+    /// iPad (and other wide screens): everything is drawn larger.
+    private var large: Bool { horizontalSizeClass == .regular }
+    /// How big to draw the counters: an iPad in landscape (other than the
+    /// 13-inch) is short, so the counters are tighter there to fit on screen.
+    private var size: CounterSize {
+        guard large else { return .phone }
+        return screenHeight >= 900 ? .pad : .padShort
+    }
 
     /// Id of the counting area: the total, both counters and Add Round.
     private static let countingArea = "countingArea"
 
     var body: some View {
         NavigationStack {
+            GeometryReader { geo in
             ScrollViewReader { proxy in
                 ScrollView {
-                    if horizontalSizeClass == .regular {
-                        iPadContent
+                    if large {
+                        iPadContent(geo.size)
                     } else {
                         phoneContent
                     }
@@ -31,9 +42,17 @@ struct CounterView: View {
                     }
                 }
             }
+            .onAppear { screenHeight = geo.size.height }
+            .onChange(of: geo.size.height) { screenHeight = $0 }
+            }
             .toolbar(.hidden, for: .navigationBar)
             // While locked the tab bar is hidden, so only counting is possible.
             .toolbar(locked ? .hidden : .visible, for: .tabBar)
+        }
+        .onAppear {
+            #if DEBUG
+            if ScreenshotMode.showDetails { showingDetails = true }
+            #endif
         }
         .sheet(isPresented: $showingDetails, onDismiss: {
             // Back from the details: show the counters, ready to count.
@@ -101,21 +120,34 @@ struct CounterView: View {
         .padding(.bottom)
     }
 
-    @ViewBuilder private var iPadContent: some View {
-        if !appState.rounds.isEmpty {
-            HStack(alignment: .top, spacing: 24) {
-                VStack(spacing: 20) { counterColumnContent }
-                RoundsSectionView()
+    /// iPad: larger controls, centred on the screen. Wide screens (landscape
+    /// and the 13-inch models) put the rounds beside the counters; narrower
+    /// ones (portrait mini, iPad, Air/Pro 11-inch) put them underneath.
+    @ViewBuilder private func iPadContent(_ size: CGSize) -> some View {
+        let sideBySide = size.width >= 1000 && !appState.rounds.isEmpty
+        let gap: CGFloat = self.size == .padShort ? 12 : 20
+        Group {
+            if sideBySide {
+                HStack(alignment: .top, spacing: 28) {
+                    VStack(spacing: gap) { counterColumnContent }
+                        .frame(maxWidth: .infinity)
+                    RoundsSectionView(large: true)
+                        .frame(width: min(400, size.width * 0.34))
+                }
+                .frame(maxWidth: 1180)
+            } else {
+                VStack(spacing: gap) {
+                    counterColumnContent
+                    if !appState.rounds.isEmpty {
+                        RoundsSectionView(large: true)
+                    }
+                }
+                .frame(maxWidth: 640)
             }
-            .padding(24)
-            .frame(maxWidth: 900)
-            .frame(maxWidth: .infinity)
-        } else {
-            VStack(spacing: 20) { counterColumnContent }
-                .padding(24)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
         }
+        .padding(.horizontal, 32)
+        .padding(.vertical, self.size == .padShort ? 12 : 24)
+        .frame(maxWidth: .infinity, minHeight: size.height, alignment: .center)
     }
 
     @ViewBuilder private var counterColumnContent: some View {
@@ -127,10 +159,10 @@ struct CounterView: View {
     /// The total, both counters and Add Round, kept together so they fit on
     /// one screen and can be scrolled into view as one.
     private var countingArea: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: size == .pad ? 16 : 12) {
             grandTotalCard
-            CounterRow(label: "Male", count: $appState.male, color: .blue)
-            CounterRow(label: "Female", count: $appState.female, color: .pink)
+            CounterRow(label: "Male", count: $appState.male, color: .blue, size: size)
+            CounterRow(label: "Female", count: $appState.female, color: .pink, size: size)
             actionButtons
         }
         .id(CounterView.countingArea)
@@ -142,9 +174,9 @@ struct CounterView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("MTC Counter")
-                    .font(.title2.bold())
+                    .font(size == .pad ? .largeTitle.bold() : (large ? .title.bold() : .title2.bold()))
                 Text("MarThoma Church Attendance")
-                    .font(.caption)
+                    .font(large ? .subheadline : .caption)
                     .foregroundColor(.secondary)
             }
             Spacer()
@@ -167,7 +199,7 @@ struct CounterView: View {
                         .font(.caption2.weight(.semibold))
                         .foregroundColor(.secondary)
                     Text(appState.details.recap)
-                        .font(.subheadline.weight(.semibold))
+                        .font(large ? .body.weight(.semibold) : .subheadline.weight(.semibold))
                         .foregroundColor(.primary)
                         .lineLimit(1)
                     if appState.details.parish.isEmpty && appState.details.celebrant.isEmpty {
@@ -182,7 +214,7 @@ struct CounterView: View {
                     .foregroundColor(.secondary)
             }
             .padding(.horizontal)
-            .padding(.vertical, 10)
+            .padding(.vertical, size == .pad ? 14 : 10)
             .frame(maxWidth: .infinity)
             .background(Color(.systemGray6))
             .cornerRadius(14)
@@ -221,13 +253,13 @@ struct CounterView: View {
                 lockButton
             }
             Text("\(appState.grandTotal)")
-                .font(.system(size: 56, weight: .bold, design: .rounded))
+                .font(.system(size: size.total, weight: .bold, design: .rounded))
                 .foregroundColor(.indigo)
                 .contentTransition(.numericText())
                 .animation(.spring(response: 0.3), value: appState.grandTotal)
             Text("Male \(appState.grandMale) · Female \(appState.grandFemale)"
                  + (appState.rounds.isEmpty ? "" : " · \(appState.rounds.count) round(s)"))
-                .font(.caption)
+                .font(large ? .subheadline : .caption)
                 .foregroundColor(.secondary)
             if locked {
                 Text("Only the counters and rounds respond now. Tap Locked to unlock.")
@@ -239,7 +271,7 @@ struct CounterView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal)
-        .padding(.vertical, 12)
+        .padding(.vertical, size == .pad ? 20 : 12)
         .background(Color(.systemGray6))
         .cornerRadius(16)
     }
@@ -265,10 +297,24 @@ struct CounterView: View {
             .disabled(appState.grandTotal == 0 || locked)
             .opacity(locked ? 0.4 : 1)
         }
+        .controlSize(large ? .large : .regular)
+        .font(large ? .title3.weight(.semibold) : .body)
     }
 }
 
 // MARK: - Counter Row
+
+/// How big the counters are drawn: phone, iPad, or iPad on a short
+/// (landscape) screen.
+enum CounterSize {
+    case phone, pad, padShort
+
+    var total: CGFloat { switch self { case .phone: return 56; case .pad: return 88; case .padShort: return 68 } }
+    var count: CGFloat { switch self { case .phone: return 44; case .pad: return 68; case .padShort: return 58 } }
+    var countWidth: CGFloat { switch self { case .phone: return 80; case .pad: return 130; case .padShort: return 112 } }
+    var button: CGFloat { switch self { case .phone: return 38; case .pad: return 56; case .padShort: return 48 } }
+    var rowPadding: CGFloat { switch self { case .phone: return 12; case .pad: return 26; case .padShort: return 12 } }
+}
 
 /// The whole row is the +1 target (easier to hit while counting a moving
 /// line without looking down). The − button stays for corrections, and its
@@ -277,6 +323,9 @@ struct CounterRow: View {
     let label: String
     @Binding var count: Int
     let color: Color
+    /// Bigger on iPad.
+    var size = CounterSize.phone
+    private var large: Bool { size != .phone }
 
     private func increment() {
         count += 1
@@ -287,11 +336,13 @@ struct CounterRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
-                    .font(.headline)
+                    .font(large ? .title2.weight(.semibold) : .headline)
                     .foregroundColor(color)
                 Text("Tap anywhere to add +1")
-                    .font(.caption2)
+                    .font(large ? .footnote : .caption2)
                     .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
 
             Spacer()
@@ -303,27 +354,29 @@ struct CounterRow: View {
                 }
             }) {
                 Image(systemName: "minus.circle.fill")
-                    .font(.system(size: 38))
+                    .font(.system(size: size.button))
                     .foregroundColor(count > 0 ? color : Color(.systemGray4))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Subtract one \(label.lowercased())")
 
             Text("\(count)")
-                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .font(.system(size: size.count, weight: .bold, design: .rounded))
                 .foregroundColor(.primary)
-                .frame(width: 80, alignment: .center)
+                .frame(width: size.countWidth, alignment: .center)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
                 .contentTransition(.numericText())
                 .animation(.spring(response: 0.3), value: count)
                 .accessibilityHidden(true)
 
             Image(systemName: "plus.circle.fill")
-                .font(.system(size: 38))
+                .font(.system(size: size.button))
                 .foregroundColor(color)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 12)
+        .padding(.horizontal, large ? 24 : 16)
+        .padding(.vertical, size.rowPadding)
         .background(color.opacity(0.08))
         .background(Color(.systemGray6))
         .cornerRadius(16)
@@ -341,12 +394,14 @@ struct CounterRow: View {
 
 struct RoundsSectionView: View {
     @EnvironmentObject var appState: AppState
+    /// Bigger on iPad.
+    var large = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Rounds")
-                    .font(.headline)
+                    .font(large ? .title3.weight(.semibold) : .headline)
                 Spacer()
                 Text("Total: \(appState.roundTotal)")
                     .font(.subheadline.bold())
@@ -364,11 +419,11 @@ struct RoundsSectionView: View {
             ForEach(Array(appState.rounds.enumerated()), id: \.element.id) { index, round in
                 HStack {
                     Text("Round \(index + 1)")
-                        .font(.subheadline)
+                        .font(large ? .body : .subheadline)
                         .foregroundColor(.secondary)
                     Spacer()
                     Text("\(round.male)M  \(round.female)F  = \(round.total)")
-                        .font(.subheadline.monospacedDigit())
+                        .font(large ? .body.monospacedDigit() : .subheadline.monospacedDigit())
                     // Remove just this round (a miscount); works while locked.
                     Button(action: { appState.removeRound(id: round.id) }) {
                         Image(systemName: "xmark.circle.fill")
@@ -378,7 +433,7 @@ struct RoundsSectionView: View {
                     .accessibilityLabel("Remove round \(index + 1)")
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.vertical, large ? 12 : 8)
                 .background(Color(.systemGray6))
                 .cornerRadius(10)
             }

@@ -8,7 +8,13 @@ struct MtcCounterApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(appState)
-                .onAppear { PhoneWatchLink.shared.start(appState) }
+                .onAppear {
+                    PhoneWatchLink.shared.start(appState)
+                    #if DEBUG
+                    ScreenshotMode.seed(appState)
+                    ScreenshotMode.rotateIfAsked()
+                    #endif
+                }
         }
     }
 }

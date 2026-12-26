@@ -298,3 +298,95 @@ struct WatchUnitsView: View {
         }
     }
 }
+
+// MARK: - Statistics
+
+/// Offertory statistics from the iPhone's saved records: this month, this
+/// year or all time, one currency at a time.
+struct WatchOffertoryStatsView: View {
+    @EnvironmentObject var appState: WatchAppState
+    @State private var periodKey = "month"
+    @State private var currency = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let report = appState.offertoryStats {
+                    let period = report.periods.first { $0.key == periodKey } ?? report.periods.first
+                    Picker("Period", selection: $periodKey) {
+                        ForEach(report.periods, id: \.key) { p in
+                            Text(p.label).tag(p.key)
+                        }
+                    }
+                    if let period = period, !period.figures.isEmpty {
+                        let figures = period.figures.first { $0.currency == currency } ?? period.figures[0]
+                        figuresSection(figures, currencies: period.figures.map { $0.currency })
+                    } else {
+                        Text("No offertory recorded in this period.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    Text("From the iPhone, \(report.generatedAt.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text("Open MTC Counter on the iPhone to see the offertory statistics here.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            .navigationTitle("Statistics")
+        }
+    }
+
+    @ViewBuilder private func figuresSection(_ f: OffertoryStatsReport.Figures, currencies: [String]) -> some View {
+        let info = f.currencyInfo
+        if currencies.count > 1 {
+            Picker("Currency", selection: Binding(get: { f.currency }, set: { currency = $0 })) {
+                ForEach(currencies, id: \.self) { c in Text(c).tag(c) }
+            }
+        }
+        Section {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(OffertoryMoney.plain(f.total, info))
+                    .font(.headline.monospacedDigit())
+                    .foregroundColor(.green)
+                Text("Total offertory").font(.caption2).foregroundColor(.secondary)
+            }
+            row("Services", "\(f.services)")
+            row("Average", OffertoryMoney.format(f.average, info))
+            row("Highest", OffertoryMoney.format(f.highest, info))
+            row("Lowest", OffertoryMoney.format(f.lowest, info))
+        }
+        Section("By type") {
+            ForEach(f.columnsShown, id: \.self) { col in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(col.title).font(.caption)
+                        Spacer()
+                        Text("\(f.share(col))%").font(.caption2).foregroundColor(.secondary)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.gray.opacity(0.3))
+                            Capsule().fill(Color.green)
+                                .frame(width: geo.size.width * CGFloat(f.share(col)) / 100)
+                        }
+                    }
+                    .frame(height: 4)
+                    Text(OffertoryMoney.format(f.amount(col), info))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).font(.caption)
+            Spacer()
+            Text(value).font(.caption.monospacedDigit())
+        }
+    }
+}

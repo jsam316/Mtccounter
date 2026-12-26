@@ -15,9 +15,10 @@ struct WatchContentView: View {
             WatchCounterView().tag(0)
             WatchRoundsView().tag(1)
             WatchOffertoryView().tag(2)
+            WatchOffertoryStatsView().tag(3)
         }
         .tabViewStyle(.page)
-        .onAppear { WatchLink.shared.start() }
+        .onAppear { WatchLink.shared.start(appState) }
         // Locking jumps back to the counter screen.
         .onChange(of: appState.countingLocked) { locked in
             if locked { page = 0 }

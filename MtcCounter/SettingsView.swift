@@ -150,6 +150,7 @@ struct SettingsView: View {
                         .foregroundColor(.secondary)
                 }
             }
+            .readableWidth()
             .navigationTitle("Settings")
             .confirmationDialog(
                 "Clear all records?",

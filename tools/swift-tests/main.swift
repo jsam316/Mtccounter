@@ -383,5 +383,40 @@ check(adoptedSigned?.isSigned == true && adoptedSigned?.signatures[0].name == "T
       && adoptedSigned?.signatures[0].color == "navy", "the watch's signatures come with its sheet")
 check(adoptedSigned.map { $0.report(parish: "", isoDate: "").signatures[0].strokes.count } == 1, "and reach the PDF")
 
+// MARK: Offertory statistics sent to the Watch
+
+var utc = Calendar(identifier: .gregorian)
+utc.timeZone = TimeZone(identifier: "UTC")!
+let statsNow = ISO8601DateFormatter().date(from: "2026-11-20T12:00:00Z")!
+var octSheet = Offertory.empty(currency: "KWD")
+octSheet.setUnits(5, .offertory, "20")                                  // 100.000 in October
+var lastYear = Offertory.empty(currency: "KWD")
+lastYear.setUnits(4, .offertory, "20")                                  // 80.000 in 2025
+let statsServices: [(isoDate: String, sheet: Offertory)] = [
+    (isoDate: "2026-11-10", sheet: sample),                             // 222.200
+    (isoDate: "2026-11-17", sheet: second),                             // 70.500
+    (isoDate: "2026-11-29", sheet: rupees),                             // INR 2,500.00
+    (isoDate: "2026-10-06", sheet: octSheet),
+    (isoDate: "2025-11-09", sheet: lastYear),
+]
+let statsReport = OffertoryStatsReport.make(from: statsServices, now: statsNow, calendar: utc, locale: Locale(identifier: "en_US"))
+check(statsReport.periods.map { $0.key } == ["month", "year", "all"], "three periods")
+check(statsReport.periods[0].label == "November 2026" && statsReport.periods[1].label == "2026", "period labels")
+let novKWD = statsReport.periods[0].figures.first { $0.currency == "KWD" }
+check(statsReport.periods[0].figures.map { $0.currency } == ["KWD", "INR"], "this month: KWD then INR")
+check(novKWD?.services == 2 && novKWD?.total == 292700 && novKWD?.average == 146350, "this month's KWD totals")
+check(novKWD?.highest == 222200 && novKWD?.lowest == 70500, "this month's highest and lowest")
+check(novKWD?.amount(.upakoshanam) == 10000 && novKWD?.columnsShown.contains(.upakoshanam) == true
+      && novKWD?.columnsShown.contains(.familyDay) == false, "by type, extra columns only when used")
+check(novKWD?.share(.offertory) == 45, "share of the total")
+check(statsReport.periods[1].figures.first { $0.currency == "KWD" }?.total == 392700, "this year adds October")
+check(statsReport.periods[2].figures.first { $0.currency == "KWD" }?.services == 4, "all time adds last year")
+check(statsReport.periods[2].figures.first { $0.currency == "INR" }?.total == 250000, "currencies stay apart")
+let emptyReport = OffertoryStatsReport.make(from: [], now: statsNow, calendar: utc)
+check(emptyReport.periods.allSatisfy { $0.figures.isEmpty }, "no offertories, no figures")
+let statsData = try! JSONEncoder().encode(statsReport)
+check(OffertoryStatsReport.decode(statsData) == statsReport, "the report survives the trip to the watch")
+check(OffertoryStatsReport.decode(Data("junk".utf8)) == nil && OffertoryStatsReport.decode(Data(count: OffertoryStatsReport.maxBytes + 1)) == nil, "junk and oversized data ignored")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

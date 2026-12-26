@@ -14,6 +14,9 @@ class WatchAppState: ObservableObject {
     /// away or clear the rounds. Not saved: the app starts unlocked.
     @Published var countingLocked = false
 
+    /// Offertory statistics from the iPhone (the watch keeps no records).
+    @Published var offertoryStats: OffertoryStatsReport?
+
     /// The offertory counting sheet on the watch, saved on every change.
     @Published var offertory: Offertory = Offertory.empty() { didSet { saveOffertory() } }
 
@@ -73,6 +76,15 @@ class WatchAppState: ObservableObject {
         defaults.set(code, forKey: "mtc_watch_currency")
     }
 
+    // MARK: - Statistics from the iPhone
+
+    func updateStatistics(_ report: OffertoryStatsReport) {
+        // Keep the newest report only.
+        if let current = offertoryStats, current.generatedAt > report.generatedAt { return }
+        offertoryStats = report
+        if let data = try? JSONEncoder().encode(report) { defaults.set(data, forKey: "mtc_watch_stats") }
+    }
+
     // MARK: - Signatures (the same rules as the iPhone)
 
     /// Add a pen stroke to a signature. An empty sheet can't be signed.
@@ -126,6 +138,9 @@ class WatchAppState: ObservableObject {
         if let data = defaults.data(forKey: "mtc_rounds"),
            let decoded = try? JSONDecoder().decode([Round].self, from: data) {
             rounds = decoded
+        }
+        if let data = defaults.data(forKey: "mtc_watch_stats") {
+            offertoryStats = OffertoryStatsReport.decode(data)
         }
         if let data = defaults.data(forKey: "mtc_watch_offertory"),
            let decoded = try? JSONDecoder().decode(Offertory.self, from: data) {

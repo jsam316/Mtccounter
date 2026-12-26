@@ -1,15 +1,22 @@
 import Foundation
+import Combine
 import WatchConnectivity
 
-/// Receives the offertory sheet counted on the Apple Watch. The latest sheet
-/// sent arrives when this app runs; the app then asks before using it.
+/// Talks to the Apple Watch app. Receives the offertory sheet counted on the
+/// watch (the app then asks before using it), and sends the watch the
+/// offertory statistics worked out from this phone's saved records.
 final class PhoneWatchLink: NSObject, WCSessionDelegate {
     static let shared = PhoneWatchLink()
     private weak var appState: AppState?
+    private var recordsWatcher: AnyCancellable?
 
     func start(_ appState: AppState) {
         self.appState = appState
         guard WCSession.isSupported() else { return }
+        // Send fresh statistics whenever the saved records change.
+        recordsWatcher = appState.$records
+            .debounce(for: .seconds(1), scheduler: RunLoop.main)
+            .sink { [weak self] _ in self?.sendStatistics() }
         let session = WCSession.default
         session.delegate = self
         if session.activationState == .activated {
@@ -21,8 +28,25 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
                  error: Error?) {
+        guard activationState == .activated else { return }
         // A sheet sent while this app wasn't running is waiting here.
-        if activationState == .activated { handle(session.receivedApplicationContext) }
+        handle(session.receivedApplicationContext)
+        DispatchQueue.main.async { [weak self] in self?.sendStatistics() }
+    }
+
+    /// Send the watch the offertory statistics from this phone's records.
+    /// Only the latest report is kept, and it arrives when the watch app runs.
+    func sendStatistics() {
+        guard WCSession.isSupported(), let appState = appState else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        let services = appState.records.compactMap { record -> (isoDate: String, sheet: Offertory)? in
+            guard let sheet = record.offertory, let iso = record.resolvedISODate else { return nil }
+            return (isoDate: iso, sheet: sheet)
+        }
+        let report = OffertoryStatsReport.make(from: services)
+        guard let data = try? JSONEncoder().encode(report) else { return }
+        try? session.updateApplicationContext([OffertoryStatsReport.key: data])
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}

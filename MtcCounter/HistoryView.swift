@@ -270,6 +270,7 @@ struct RecordDetailView: View {
                 }
             }
         }
+        .readableWidth()
         .navigationTitle(record.date)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingShare) {
