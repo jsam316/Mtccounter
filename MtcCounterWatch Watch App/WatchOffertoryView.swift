@@ -100,8 +100,7 @@ struct WatchOffertoryView: View {
 
                 Section {
                     Button(action: {
-                        link.send(sheet)
-                        WKInterfaceDevice.current().play(.success)
+                        WKInterfaceDevice.current().play(link.send(sheet) ? .success : .failure)
                     }) {
                         Label("Send to iPhone", systemImage: "iphone.and.arrow.forward")
                     }
@@ -119,11 +118,19 @@ struct WatchOffertoryView: View {
                         Label("Clear sheet", systemImage: "trash")
                     }
                     .disabled(sheet.isEmpty || signed)
+                    .id("clear")
                 } footer: {
                     Text("The signatures go with the sheet. Make the PDF on the iPhone.")
                 }
             }
+            #if DEBUG
+            .watchScreenshotScroll()
+            .watchScreenshotUnits()
+            .onAppear { if WatchScreenshotMode.opens("sign") { signing = 0 } }
+            #endif
             .navigationTitle("Offertory")
+            // "Sent" is about the sheet as it was: drop it once that changes.
+            .onChange(of: sheet) { _ in link.status = nil }
             .fullScreenCover(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } })) {
                 if let index = signing {
                     WatchSignView(index: index)
@@ -206,21 +213,21 @@ struct WatchSignView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text("Signature (\(index + 1))")
-                .font(.caption2)
-                .foregroundColor(.secondary)
             SignaturePad(strokes: signature.strokes,
                          color: OffertorySignature.ink(signature.color).color,
                          enabled: !appState.offertory.isEmpty) { stroke in
                 appState.addSignatureStroke(index, stroke)
             }
+            .accessibilityLabel("Signature \(index + 1) box")
             HStack(spacing: 8) {
                 ForEach(OffertorySignature.inks, id: \.key) { ink in
                     Button(action: { appState.setSignatureColor(index, ink.key) }) {
                         Circle()
                             .fill(ink.color)
-                            .frame(width: 20, height: 20)
-                            .overlay(Circle().stroke(Color.white, lineWidth: signature.color == ink.key ? 2 : 0))
+                            .frame(width: 22, height: 22)
+                            // The dark inks need an edge to show on black.
+                            .overlay(Circle().stroke(signature.color == ink.key ? Color.white : Color.gray,
+                                                     lineWidth: signature.color == ink.key ? 2 : 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(ink.title) pen")
@@ -233,7 +240,10 @@ struct WatchSignView: View {
                 .disabled(!signature.isSigned)
                 .accessibilityLabel("Clear signature")
             }
+            // Small, to leave the box as much room as possible.
             Button("Done") { dismiss() }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .tint(.indigo)
         }
         .padding(.horizontal, 4)
@@ -265,6 +275,7 @@ struct WatchUnitsView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text("\(units)")
                 .font(.system(size: 40, weight: .bold, design: .rounded))
                 .monospacedDigit()
@@ -329,12 +340,16 @@ struct WatchOffertoryStatsView: View {
                     Text("From the iPhone, \(report.generatedAt.formatted(date: .abbreviated, time: .shortened))")
                         .font(.caption2)
                         .foregroundColor(.secondary)
+                        .id("updated")
                 } else {
                     Text("Open MTC Counter on the iPhone to see the offertory statistics here.")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
             }
+            #if DEBUG
+            .watchScreenshotScroll()
+            #endif
             .navigationTitle("Statistics")
         }
     }

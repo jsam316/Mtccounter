@@ -6,7 +6,7 @@ struct WatchRoundsView: View {
     @State private var showingClearConfirm = false
 
     var body: some View {
-        VStack(spacing: 4) {
+        Group {
             if appState.rounds.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "list.bullet.circle")
@@ -18,21 +18,27 @@ struct WatchRoundsView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                HStack {
-                    Text("\(appState.rounds.count) rounds")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                    Spacer()
-                    Text("Total: \(appState.roundTotal)")
-                        .font(.caption.bold())
-                        .foregroundColor(.indigo)
-                }
-                Text("M \(appState.roundMaleTotal)  ·  F \(appState.roundFemaleTotal)")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundColor(.secondary)
-
+                // One list, so the rounds have the whole screen to scroll in.
                 // Swipe a round left to remove just that one.
                 List {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text("\(appState.rounds.count) rounds")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("Total: \(appState.roundTotal)")
+                                .font(.caption.bold())
+                                .foregroundColor(.indigo)
+                        }
+                        Text("M \(appState.roundMaleTotal)  ·  F \(appState.roundFemaleTotal)")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundColor(.secondary)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .listRowBackground(Color.clear)
+
                     ForEach(Array(appState.rounds.enumerated()), id: \.element.id) { i, round in
                         HStack {
                             Text("R\(i + 1)")
@@ -45,6 +51,8 @@ struct WatchRoundsView: View {
                                 .font(.caption.bold())
                                 .foregroundColor(.indigo)
                         }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 appState.removeRound(id: round.id)
@@ -54,21 +62,20 @@ struct WatchRoundsView: View {
                             }
                         }
                     }
-                }
-                .listStyle(.plain)
 
-                Button(role: .destructive, action: { showingClearConfirm = true }) {
-                    Label("Clear", systemImage: "trash")
-                        .font(.caption)
+                    Button(role: .destructive, action: { showingClearConfirm = true }) {
+                        Label("Clear", systemImage: "trash")
+                            .frame(maxWidth: .infinity)
+                    }
+                    // Clearing every round is blocked while counting is locked.
+                    .disabled(appState.countingLocked)
+                    .id("clear")
                 }
-                // Clearing every round is blocked while counting is locked.
-                .disabled(appState.countingLocked)
-                .buttonStyle(.bordered)
-                .tint(.red)
+                #if DEBUG
+                .watchScreenshotScroll()
+                #endif
             }
         }
-        .navigationTitle("Rounds")
-        .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Clear all rounds?", isPresented: $showingClearConfirm) {
             Button("Clear", role: .destructive) {
                 appState.clearRounds()

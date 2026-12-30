@@ -418,5 +418,82 @@ let statsData = try! JSONEncoder().encode(statsReport)
 check(OffertoryStatsReport.decode(statsData) == statsReport, "the report survives the trip to the watch")
 check(OffertoryStatsReport.decode(Data("junk".utf8)) == nil && OffertoryStatsReport.decode(Data(count: OffertoryStatsReport.maxBytes + 1)) == nil, "junk and oversized data ignored")
 
+// A full report (every currency, every column) and a long signature must fit.
+var everyCurrency: [(isoDate: String, sheet: Offertory)] = []
+for c in OffertoryData.currencies {
+    var s = Offertory.empty(currency: c.code)
+    for col in OffertoryColumn.allCases { s.setUnits(Offertory.maxUnits, col, c.denominations[0]) }
+    everyCurrency.append((isoDate: "2026-11-10", sheet: s))
+}
+let fullReport = OffertoryStatsReport.make(from: everyCurrency, now: statsNow, calendar: utc)
+check(fullReport.periods[0].figures.count == OffertoryData.currencies.count, "every currency is reported")
+check(OffertoryStatsReport.decode(try! JSONEncoder().encode(fullReport)) == fullReport, "the largest report still fits")
+var longSigned = everyCurrency[0].sheet
+for i in 0..<2 {
+    let strokes: [[Int]] = (0..<20).map { (s: Int) -> [Int] in (0..<200).map { (n: Int) -> Int in (n * 7 + s) % 1001 } }
+    longSigned.signatures[i] = OffertorySignature(name: "മാത്യു", strokes: strokes, color: "blue")
+}
+let longData = OffertoryTransfer.encode(longSigned)!
+check(longData.count < 64 * 1024 && OffertoryTransfer.decode(longData) == longSigned, "a sheet with two long signatures fits and survives")
+check(OffertoryStatsReport.decode(sent) == nil, "a sheet is not mistaken for statistics")
+check(OffertoryTransfer.decode(statsData) == nil, "statistics are not mistaken for a sheet")
+
+// MARK: What each app does with what arrives, and what it keeps when closed
+
+func scratchDefaults(_ name: String) -> UserDefaults {
+    let suite = "mtc.swift-tests." + name
+    let d = UserDefaults(suiteName: suite)!
+    d.removePersistentDomain(forName: suite)
+    return d
+}
+
+let phoneDefaults = scratchDefaults("phone")
+let phone = AppState(defaults: phoneDefaults)
+phone.receiveWatchOffertory(sent, sentAt: 100)
+check(phone.incomingWatchOffertory == watchSheet, "a sheet from the watch is offered")
+phone.acceptWatchOffertory()
+check(phone.offertory.counts == watchSheet.counts && phone.incomingWatchOffertory == nil, "using it fills the phone's sheet")
+phone.receiveWatchOffertory(sent, sentAt: 100)
+check(phone.incomingWatchOffertory == nil, "the same sheet is not offered twice")
+let phoneAgain = AppState(defaults: phoneDefaults)
+phoneAgain.receiveWatchOffertory(sent, sentAt: 100)
+check(phoneAgain.incomingWatchOffertory == nil, "nor after the app is reopened")
+phone.receiveWatchOffertory(Data("junk".utf8), sentAt: 101)
+check(phone.incomingWatchOffertory == nil, "a damaged sheet is not offered")
+let signedData = OffertoryTransfer.encode(signedOnWatch)!
+phone.receiveWatchOffertory(signedData, sentAt: 102)
+phone.ignoreWatchOffertory()
+check(phone.incomingWatchOffertory == nil && !phone.offertory.isSigned, "an ignored sheet changes nothing")
+phone.receiveWatchOffertory(signedData, sentAt: 103)
+phone.acceptWatchOffertory()
+check(phone.offertory.isSigned, "a signed sheet arrives signed")
+let signedCounts = phone.offertory.counts
+phone.receiveWatchOffertory(longData, sentAt: 104)
+phone.acceptWatchOffertory()
+check(phone.offertory.counts == signedCounts, "the phone's signed sheet is not replaced")
+
+let watchDefaults = scratchDefaults("watch")
+let watch = WatchAppState(defaults: watchDefaults)
+watch.updateStatistics(statsReport)
+watch.updateStatistics(OffertoryStatsReport.make(from: [], now: statsNow.addingTimeInterval(-60), calendar: utc))
+check(watch.offertoryStats == statsReport, "older statistics don't replace newer ones")
+let newerReport = OffertoryStatsReport.make(from: statsServices, now: statsNow.addingTimeInterval(60), calendar: utc)
+watch.updateStatistics(newerReport)
+watch.offertory = signedOnWatch
+let watchReopened = WatchAppState(defaults: watchDefaults)
+check(watchReopened.offertoryStats == newerReport, "newer statistics are used, and kept when the watch app closes")
+check(watchReopened.offertory == signedOnWatch, "the watch's sheet is kept when the app closes")
+
+phone.male = 6
+phone.female = 9
+let phoneReopened = AppState(defaults: phoneDefaults)
+check(phoneReopened.male == 6 && phoneReopened.female == 9,
+      "the phone's count is kept when the app closes (got \(phoneReopened.male) and \(phoneReopened.female))")
+watch.male = 6
+watch.female = 9
+let watchRecount = WatchAppState(defaults: watchDefaults)
+check(watchRecount.male == 6 && watchRecount.female == 9,
+      "the watch's count is kept when the app closes (got \(watchRecount.male) and \(watchRecount.female))")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

@@ -4,30 +4,69 @@ import WatchKit
 struct WatchCounterView: View {
     @EnvironmentObject var appState: WatchAppState
 
+    /// Shorter watches (40 to 44 mm) have no room for the total below the
+    /// clock, so there it goes beside the clock, using the whole screen.
+    private static let compact = WKInterfaceDevice.current().screenBounds.height < 235
+
     var body: some View {
-        VStack(spacing: 4) {
-            // Grand total (a lock shows beside it while counting is locked)
-            HStack(spacing: 4) {
-                if appState.countingLocked {
-                    Image(systemName: "lock.fill")
-                        .font(.caption)
-                        .foregroundColor(.orange)
-                        .accessibilityLabel("Locked")
+        if Self.compact {
+            VStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: 0) {
+                    grandTotal(size: 34)
+                        .frame(height: 36)
+                        .padding(.trailing, 54) // the clock
+                    split
                 }
-                Text("\(appState.grandTotal)")
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
-                    .foregroundColor(.indigo)
-                    .contentTransition(.numericText())
-                    .animation(.spring(response: 0.3), value: appState.grandTotal)
+                .padding(.leading, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 0)
+                controls
             }
+            .padding(.top, 8)
+            .padding(.bottom, 17) // the page dots
+            .padding(.horizontal, 2)
+            .ignoresSafeArea()
+        } else {
+            VStack(spacing: 4) {
+                grandTotal(size: 40)
+                    .fixedSize() // full size, never squeezed by the rows below
+                split
+                Divider()
+                controls
+            }
+        }
+    }
 
-            // Male and female across every round and the current count
-            Text("M \(appState.grandMale)  ·  F \(appState.grandFemale)")
-                .font(.caption2.monospacedDigit())
-                .foregroundColor(.secondary)
+    /// Grand total (a lock shows beside it while counting is locked).
+    private func grandTotal(size: CGFloat) -> some View {
+        HStack(spacing: 4) {
+            if appState.countingLocked {
+                Image(systemName: "lock.fill")
+                    .font(.caption)
+                    .foregroundColor(.orange)
+                    .accessibilityLabel("Locked")
+            }
+            Text("\(appState.grandTotal)")
+                .font(.system(size: size, weight: .bold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundColor(.indigo)
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.3), value: appState.grandTotal)
+        }
+    }
 
-            Divider()
+    /// Male and female across every round and the current count.
+    private var split: some View {
+        Text("M \(appState.grandMale)  ·  F \(appState.grandFemale)")
+            .font(.caption2.monospacedDigit())
+            .foregroundColor(.secondary)
+            .lineLimit(1)
+    }
 
+    /// The two counters, + Round and the lock.
+    private var controls: some View {
+        VStack(spacing: 4) {
             // Male row
             CounterRowWatch(
                 label: "M",
@@ -69,8 +108,6 @@ struct WatchCounterView: View {
                 .accessibilityLabel(appState.countingLocked ? "Counting locked. Tap to unlock" : "Lock counting")
             }
         }
-        .navigationTitle("MTC")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

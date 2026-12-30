@@ -34,6 +34,7 @@
 		B0000000000000000000001B /* OffertoryData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* OffertoryData.swift */; };
 		B0000000000000000000001C /* WatchOffertoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001C /* WatchOffertoryView.swift */; };
 		B0000000000000000000001D /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001D /* WatchLink.swift */; };
+		B000000000000000000000A1 /* WatchScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000A1 /* WatchScreenshotMode.swift */; };
 		B0000000000000000000001E /* PhoneWatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001E /* PhoneWatchLink.swift */; };
 		B0000000000000000000001F /* SignaturePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001F /* SignaturePad.swift */; };
 		B00000000000000000000021 /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000020 /* ScreenshotMode.swift */; };
@@ -69,6 +70,7 @@
 		A0000000000000000000000F /* WatchAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAppState.swift; sourceTree = "<group>"; };
 		A0000000000000000000001C /* WatchOffertoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOffertoryView.swift; sourceTree = "<group>"; };
 		A0000000000000000000001D /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
+		A000000000000000000000A1 /* WatchScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchScreenshotMode.swift; sourceTree = "<group>"; };
 		A0000000000000000000001E /* PhoneWatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWatchLink.swift; sourceTree = "<group>"; };
 		A0000000000000000000001F /* SignaturePad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignaturePad.swift; sourceTree = "<group>"; };
 		A00000000000000000000020 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
@@ -158,6 +160,7 @@
 				A0000000000000000000000E /* WatchRoundsView.swift */,
 				A0000000000000000000001C /* WatchOffertoryView.swift */,
 				A0000000000000000000001D /* WatchLink.swift */,
+				A000000000000000000000A1 /* WatchScreenshotMode.swift */,
 				A0000000000000000000000F /* WatchAppState.swift */,
 				A00000000000000000000010 /* AttendanceRecord.swift (Watch) */,
 				A00000000000000000000011 /* Assets.xcassets (Watch) */,
@@ -300,6 +303,7 @@
 				B0000000000000000000001B /* OffertoryData.swift in Sources */,
 				B0000000000000000000001C /* WatchOffertoryView.swift in Sources */,
 				B0000000000000000000001D /* WatchLink.swift in Sources */,
+				B000000000000000000000A1 /* WatchScreenshotMode.swift in Sources */,
 				B00000000000000000000020 /* SignaturePad.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

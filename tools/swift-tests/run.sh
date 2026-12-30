@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compiles the iOS app's pure-Swift model code with these tests and runs them.
+# Compiles the iOS and Watch apps' model code (no screens) with these tests and runs them.
 # Used by .github/workflows/ios-build.yml (needs macOS with Xcode).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -13,5 +13,7 @@ swiftc -o "$OUT" \
   MtcCounter/Models/Offertory.swift \
   MtcCounter/Models/OffertoryData.swift \
   MtcCounter/Models/ServiceDetails.swift \
+  MtcCounter/Models/AppState.swift \
+  "MtcCounterWatch Watch App/WatchAppState.swift" \
   tools/swift-tests/main.swift
 "$OUT"

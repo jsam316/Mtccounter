@@ -52,6 +52,17 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             CODE_SIGNING_ALLOWED=NO
 
+      - name: Sample data stays out of the Watch release build
+        run: |
+          set -o pipefail
+          xcodebuild build -quiet \
+            -project MtcCounter.xcodeproj -scheme "MtcCounterWatch Watch App" -configuration Release \
+            -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/release \
+            CODE_SIGNING_ALLOWED=NO
+          APP=$(find build/release/Build/Products/Release-watchsimulator -maxdepth 1 -name '*.app' | head -1)
+          test -n "$APP"
+          if grep -rqa mtcScreenshot "$APP"; then echo "::error::Screenshot mode is in the release build"; exit 1; fi
+
       - name: Swift logic tests
         if: hashFiles('tools/swift-tests/run.sh') != ''
         run: bash tools/swift-tests/run.sh
