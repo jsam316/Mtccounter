@@ -23,7 +23,8 @@ struct OffertoryView: View {
     }
 
     private var tabs: [Tab] {
-        OffertoryColumn.allCases.map { Tab(id: $0.rawValue, title: sheet.title(of: $0)) } + [Tab(id: "total", title: "Total")]
+        OffertoryColumn.allCases.map { Tab(id: $0.rawValue, title: sheet.shownTitle(of: $0)) }
+            + [Tab(id: "total", title: tr("Total", context: "offertory"))]
     }
 
     var body: some View {
@@ -37,22 +38,22 @@ struct OffertoryView: View {
                 exportSection
             }
             .readableWidth()
-            .navigationTitle("Offertory")
+            .navigationTitle(tr("Offertory"))
             .sheet(isPresented: $showingShare) {
                 ActivityView(activityItems: shareItems)
             }
             .confirmationDialog(
-                "Change currency?",
+                tr("Change currency?"),
                 isPresented: Binding(get: { pendingCurrency != nil }, set: { if !$0 { pendingCurrency = nil } }),
                 titleVisibility: .visible
             ) {
-                Button("Change and drop those counts", role: .destructive) {
+                Button(tr("Change and drop those counts"), role: .destructive) {
                     if let code = pendingCurrency { appState.setOffertoryCurrency(code) }
                     pendingCurrency = nil
                 }
-                Button("Cancel", role: .cancel) { pendingCurrency = nil }
+                Button(tr("Cancel"), role: .cancel) { pendingCurrency = nil }
             } message: {
-                Text("Some notes or coins you counted don't exist in the new currency. Their counts will be removed.")
+                Text(tr("Some notes or coins you counted don't exist in the new currency. Their counts will be removed."))
             }
         }
     }
@@ -68,22 +69,22 @@ struct OffertoryView: View {
 
     private var headingSection: some View {
         Section {
-            Picker("Currency", selection: currencyBinding) {
+            Picker(tr("Currency"), selection: currencyBinding) {
                 ForEach(OffertoryData.currencies, id: \.code) { c in
                     Text("\(c.code) – \(c.name)").tag(c.code)
                 }
             }
-            TextField("Venue (e.g. Hall of Peace)", text: $appState.offertory.venue)
-            TextField("Special column name (e.g. Harvest Festival)", text: $appState.offertory.specialLabel)
-            LabeledContent("Service", value: appState.details.recap)
+            TextField(tr("Venue (e.g. Hall of Peace)"), text: $appState.offertory.venue)
+            TextField(tr("Special column name (e.g. Harvest Festival)"), text: $appState.offertory.specialLabel)
+            LabeledContent(tr("Service"), value: appState.details.shownRecap)
         } header: {
-            Text("Sheet")
+            Text(tr("Sheet"))
         } footer: {
             if signed {
-                Label("Signed. Clear the signatures to change the counts.", systemImage: "lock.fill")
+                Label(tr("Signed. Clear the signatures to change the counts."), systemImage: "lock.fill")
                     .foregroundColor(.orange)
             } else {
-                Text("The date and church name on the sheet come from Service details on the Counter tab.")
+                Text(tr("The date and church name on the sheet come from Service details on the Counter tab."))
             }
         }
         .disabled(signed)
@@ -127,7 +128,7 @@ struct OffertoryView: View {
 
     private var rowsSection: some View {
         let column = selectedColumn
-        let columnTitle = column.map { sheet.title(of: $0) } ?? "Total"
+        let columnTitle = column.map { sheet.shownTitle(of: $0) } ?? tr("Total", context: "offertory")
         let columnTotal = column.map { sheet.total(of: $0) } ?? sheet.totalMinor
         return Section {
             ForEach(info.denominations, id: \.self) { label in
@@ -145,7 +146,7 @@ struct OffertoryView: View {
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 76)
                             .disabled(signed)
-                            .accessibilityLabel("\(label) units")
+                            .accessibilityLabel(tr("{note} units", ["note": label]))
                     } else {
                         Text(units == 0 ? "–" : "\(units)")
                             .font(.body.weight(.semibold))
@@ -165,11 +166,11 @@ struct OffertoryView: View {
         } header: {
             // Lined up with the columns below.
             HStack(spacing: 10) {
-                Text("Note / coin")
+                Text(tr("Note / coin"))
                     .fixedSize()
                     .frame(width: 64, alignment: .leading)
                 Text("×").hidden()
-                Text("Unit")
+                Text(tr("Unit"))
                     .frame(width: 76)
                 Spacer(minLength: 4)
                 Text(info.code)
@@ -180,10 +181,10 @@ struct OffertoryView: View {
     // MARK: - Totals and amount in words
 
     private var totalsSection: some View {
-        Section("Totals") {
+        Section(tr("Totals")) {
             ForEach(OffertoryColumn.allCases, id: \.rawValue) { column in
                 HStack {
-                    Text(sheet.title(of: column))
+                    Text(sheet.shownTitle(of: column))
                     Spacer()
                     Text(OffertoryMoney.format(sheet.total(of: column), info))
                         .monospacedDigit()
@@ -191,13 +192,13 @@ struct OffertoryView: View {
                 }
             }
             HStack {
-                Text("Total \(info.code)").fontWeight(.bold)
+                Text("\(tr("Total", context: "offertory")) \(info.code)").fontWeight(.bold)
                 Spacer()
                 Text(OffertoryMoney.format(sheet.totalMinor, info)).fontWeight(.bold).monospacedDigit()
             }
             if !sheet.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Amount in words").font(.caption).foregroundColor(.secondary)
+                    Text(tr("Amount in words")).font(.caption).foregroundColor(.secondary)
                     Text(OffertoryMoney.inWords(sheet.totalMinor, info)).font(.subheadline)
                 }
             }
@@ -212,11 +213,11 @@ struct OffertoryView: View {
                 signatureBox(index)
             }
         } header: {
-            Text("Signatures")
+            Text(tr("Signatures"))
         } footer: {
             Text(sheet.isEmpty
-                 ? "Count the offertory first, then sign."
-                 : "Sign with a finger. Once signed, the counts are locked until the signatures are cleared.")
+                 ? tr("Count the offertory first, then sign.")
+                 : tr("Sign with a finger. Once signed, the counts are locked until the signatures are cleared."))
         }
     }
 
@@ -228,7 +229,7 @@ struct OffertoryView: View {
         let signature = sheet.signatures.indices.contains(index) ? sheet.signatures[index] : OffertorySignature()
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Text("Signature (\(index + 1))").font(.subheadline.weight(.semibold))
+                Text("\(tr("Signature")) (\(index + 1))").font(.subheadline.weight(.semibold))
                 Spacer()
                 ForEach(OffertorySignature.inks, id: \.key) { ink in
                     Button(action: { setInk(index, ink.key) }) {
@@ -238,18 +239,19 @@ struct OffertoryView: View {
                             .overlay(Circle().stroke(Color.indigo, lineWidth: signature.color == ink.key ? 3 : 0).padding(-3))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(ink.title) pen")
+                    .accessibilityLabel(tr("{ink} pen", ["ink": tr(ink.title)]))
                 }
                 if signature.isSigned {
-                    Button("Clear", role: .destructive) { clearSignature(index) }
+                    Button(tr("Clear"), role: .destructive) { clearSignature(index) }
                         .buttonStyle(.borderless)
                         .font(.subheadline)
                 }
             }
-            SignaturePad(strokes: signature.strokes, color: inkColor(signature.color), enabled: !sheet.isEmpty) { stroke in
+            SignaturePad(strokes: signature.strokes, color: inkColor(signature.color), enabled: !sheet.isEmpty,
+                         prompt: tr("Sign here"), boxLabel: tr("Signature box")) { stroke in
                 addStroke(index, stroke)
             }
-            TextField("Name (optional)", text: nameBinding(index))
+            TextField(tr("Name (optional)"), text: nameBinding(index))
                 .textFieldStyle(.roundedBorder)
         }
         .padding(.vertical, 4)
@@ -287,11 +289,11 @@ struct OffertoryView: View {
     private var exportSection: some View {
         Section {
             Button(action: exportPDF) {
-                Label("Offertory PDF", systemImage: "doc.richtext")
+                Label(tr("Offertory PDF"), systemImage: "doc.richtext")
             }
             .disabled(sheet.isEmpty)
         } footer: {
-            Text("The sheet is saved with the service when you save the record on the Counter tab.")
+            Text(tr("The sheet is saved with the service when you save the record on the Counter tab."))
         }
     }
 

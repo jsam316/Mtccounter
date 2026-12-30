@@ -43,6 +43,8 @@
 		B00000000000000000000020 /* SignaturePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001F /* SignaturePad.swift */; };
 		B0000000000000000000000F /* AttendanceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000010 /* AttendanceRecord.swift (Watch) */; };
 		B00000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000011 /* Assets.xcassets (Watch) */; };
+		B00000000000000000000022 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000021 /* Language.swift */; };
+		B00000000000000000000023 /* MalayalamData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000022 /* MalayalamData.swift */; };
 		B000000000000000000000B1 /* MtcCounterWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A00000000000000000000012 /* MtcCounterWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -105,6 +107,8 @@
 		A00000000000000000000020 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
 		A00000000000000000000010 /* AttendanceRecord.swift (Watch) */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendanceRecord.swift; sourceTree = "<group>"; };
 		A00000000000000000000011 /* Assets.xcassets (Watch) */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A00000000000000000000021 /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
+		A00000000000000000000022 /* MalayalamData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MalayalamData.swift; sourceTree = "<group>"; };
 		A00000000000000000000012 /* MtcCounterWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MtcCounterWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -178,6 +182,8 @@
 				A00000000000000000000017 /* Offertory.swift */,
 				A00000000000000000000018 /* OffertoryData.swift */,
 				A0000000000000000000001B /* ServiceDetails.swift */,
+				A00000000000000000000022 /* MalayalamData.swift */,
+				A00000000000000000000021 /* Language.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -316,6 +322,8 @@
 				B00000000000000000000015 /* Offertory.swift in Sources */,
 				B00000000000000000000016 /* OffertoryData.swift in Sources */,
 				B00000000000000000000019 /* ServiceDetails.swift in Sources */,
+				B00000000000000000000023 /* MalayalamData.swift in Sources */,
+				B00000000000000000000022 /* Language.swift in Sources */,
 				B00000000000000000000017 /* OffertoryView.swift in Sources */,
 				B00000000000000000000018 /* OffertoryPDF.swift in Sources */,
 				B0000000000000000000001E /* PhoneWatchLink.swift in Sources */,

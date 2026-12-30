@@ -26,16 +26,16 @@ struct StatisticsSections: View {
         let parish = parishes.contains(savedParish) ? savedParish : ""
         let stats = Statistics(records, period: period, parish: parish, currency: currency)
 
-        Section("Statistics") {
+        Section(tr("Statistics")) {
             if records.isEmpty {
-                Text("No saved services yet.")
+                Text(tr("No saved services yet."))
                     .foregroundColor(.secondary)
             } else {
                 periodPicker
                 if period != .all { periodStepper }
                 if parishes.count > 1 {
-                    Picker("Parish", selection: Binding(get: { parish }, set: { savedParish = $0 })) {
-                        Text("All parishes").tag("")
+                    Picker(tr("Parish"), selection: Binding(get: { parish }, set: { savedParish = $0 })) {
+                        Text(tr("All parishes")).tag("")
                         ForEach(parishes, id: \.self) { Text($0).tag($0) }
                     }
                 }
@@ -49,14 +49,14 @@ struct StatisticsSections: View {
                 if let figures = stats.offertory {
                     offertoryRows(figures, currencies: stats.currencies)
                 } else {
-                    Text("No offertory recorded in this period.")
+                    Text(tr("No offertory recorded in this period."))
                         .foregroundColor(.secondary)
                 }
             } header: {
-                Text("Offertory statistics")
+                Text(tr("Offertory statistics"))
                     .id(StatisticsSections.offertoryID)
             } footer: {
-                Text("Amounts in different currencies are never added together.")
+                Text(tr("Amounts in different currencies are never added together."))
             }
         }
     }
@@ -64,10 +64,10 @@ struct StatisticsSections: View {
     // MARK: - Choices
 
     private var periodPicker: some View {
-        Picker("Period", selection: Binding(get: { period.kind }, set: { period = .current($0) })) {
-            Text("Month").tag(StatisticsPeriod.Kind.month)
-            Text("Year").tag(StatisticsPeriod.Kind.year)
-            Text("All time").tag(StatisticsPeriod.Kind.all)
+        Picker(tr("Period"), selection: Binding(get: { period.kind }, set: { period = .current($0) })) {
+            Text(tr("Month")).tag(StatisticsPeriod.Kind.month)
+            Text(tr("Year")).tag(StatisticsPeriod.Kind.year)
+            Text(tr("All time")).tag(StatisticsPeriod.Kind.all)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -75,12 +75,12 @@ struct StatisticsSections: View {
 
     private var periodStepper: some View {
         HStack {
-            stepButton("chevron.left", period.kind == .month ? "Previous month" : "Previous year", by: -1)
+            stepButton("chevron.left", period.kind == .month ? tr("Previous month") : tr("Previous year"), by: -1)
             Spacer()
-            Text(period.label())
+            Text(period.label(locale: AppLanguage.current.locale))
                 .font(.headline)
             Spacer()
-            stepButton("chevron.right", period.kind == .month ? "Next month" : "Next year", by: 1)
+            stepButton("chevron.right", period.kind == .month ? tr("Next month") : tr("Next year"), by: 1)
         }
     }
 
@@ -100,16 +100,16 @@ struct StatisticsSections: View {
     private func attendanceRows(_ stats: Statistics) -> some View {
         let a = stats.attendance
         if let highest = a.highest, let lowest = a.lowest {
-            LabeledContent("Total Services", value: "\(a.services)")
-            LabeledContent("Total Attendees", value: "\(a.total)")
-            LabeledContent("Total Male", value: "\(a.male)")
-            LabeledContent("Total Female", value: "\(a.female)")
-            LabeledContent("Average Attendance", value: "\(a.average)")
+            LabeledContent(tr("Total Services"), value: "\(a.services)")
+            LabeledContent(tr("Total Attendees"), value: "\(a.total)")
+            LabeledContent(tr("Total Male"), value: "\(a.male)")
+            LabeledContent(tr("Total Female"), value: "\(a.female)")
+            LabeledContent(tr("Average Attendance"), value: "\(a.average)")
             changeRows(stats.attendanceChanges)
-            LabeledContent("Highest Service", value: "\(highest.record.total) on \(highest.record.date)")
-            LabeledContent("Lowest Service", value: "\(lowest.record.total) on \(lowest.record.date)")
+            LabeledContent(tr("Highest Service"), value: tr("{n} on {date}", ["n": highest.record.total, "date": highest.record.shownDate]))
+            LabeledContent(tr("Lowest Service"), value: tr("{n} on {date}", ["n": lowest.record.total, "date": lowest.record.shownDate]))
         } else {
-            Text("No records in this period.")
+            Text(tr("No records in this period."))
                 .foregroundColor(.secondary)
         }
     }
@@ -119,18 +119,18 @@ struct StatisticsSections: View {
         let s = figures.summary
         let info = OffertoryCurrency.find(s.currency) ?? OffertoryCurrency.fallback
         if currencies.count > 1 {
-            Picker("Currency", selection: Binding(get: { s.currency }, set: { currency = $0 })) {
+            Picker(tr("Currency"), selection: Binding(get: { s.currency }, set: { currency = $0 })) {
                 ForEach(currencies, id: \.self) { Text($0).tag($0) }
             }
         }
-        LabeledContent("Total offertory", value: OffertoryMoney.plain(s.total, info))
-        LabeledContent("Services with offertory", value: "\(s.services)")
-        LabeledContent("Average per service", value: OffertoryMoney.plain(s.average, info))
+        LabeledContent(tr("Total offertory"), value: OffertoryMoney.plain(s.total, info))
+        LabeledContent(tr("Services with offertory"), value: "\(s.services)")
+        LabeledContent(tr("Average per service"), value: OffertoryMoney.plain(s.average, info))
         changeRows(figures.changes)
-        LabeledContent("Highest", value: dated(OffertoryMoney.plain(s.highest, info), figures.highestDate))
-        LabeledContent("Lowest", value: dated(OffertoryMoney.plain(s.lowest, info), figures.lowestDate))
+        LabeledContent(tr("Highest"), value: dated(OffertoryMoney.plain(s.highest, info), figures.highestDate))
+        LabeledContent(tr("Lowest"), value: dated(OffertoryMoney.plain(s.lowest, info), figures.lowestDate))
         ForEach(s.columnsShown, id: \.rawValue) { column in
-            LabeledContent(column.title,
+            LabeledContent(tr(column.title),
                            value: "\(OffertoryMoney.plain(s.columns[column] ?? 0, info)) (\(s.share(of: column))%)")
         }
     }
@@ -139,11 +139,11 @@ struct StatisticsSections: View {
     private func changeRows(_ changes: [Statistics.Change]) -> some View {
         ForEach(changes, id: \.comparison.period.prefix) { change in
             let percent = change.percent
-            LabeledContent("Average vs \(change.comparison.label())") {
+            LabeledContent(tr("Average vs {period}", ["period": change.comparison.label(locale: AppLanguage.current.locale)])) {
                 Text("\(percent > 0 ? "▲" : percent < 0 ? "▼" : "=") \(abs(percent))%")
                     .foregroundColor(percent > 0 ? .green : percent < 0 ? .red : .secondary)
-                    .accessibilityLabel(percent > 0 ? "Up \(percent) percent"
-                                        : percent < 0 ? "Down \(-percent) percent" : "No change")
+                    .accessibilityLabel(percent > 0 ? tr("Up {n} percent", ["n": percent])
+                                        : percent < 0 ? tr("Down {n} percent", ["n": -percent]) : tr("No change"))
             }
         }
     }
@@ -151,6 +151,7 @@ struct StatisticsSections: View {
     /// "KWD 222.200 on Nov 10, 2026".
     private func dated(_ amount: String, _ iso: String) -> String {
         guard let date = Lectionary.date(fromISO: iso) else { return amount }
-        return "\(amount) on \(date.formatted(date: .abbreviated, time: .omitted))"
+        let day = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: AppLanguage.current.locale))
+        return tr("{n} on {date}", ["n": amount, "date": day])
     }
 }

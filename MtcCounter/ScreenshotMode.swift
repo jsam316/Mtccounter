@@ -10,6 +10,9 @@ import UIKit
 ///   -mtcTab <name>           open counter, offertory, history or settings
 ///   -mtcDetails              open the service details over the counter
 ///   -mtcLocked               turn the counting lock on
+///   -mtcSave                 open the "Save this service?" question
+///   -mtcBottom               scroll to the end of the screen
+///   -mtcLang <en|ml>         language to show (English if not given)
 ///   -mtcStatsYear            show the statistics for the year, not the month
 ///   -mtcOffertoryStats       scroll Settings to the offertory statistics
 ///   -mtcLandscape            turn the screen to landscape
@@ -19,6 +22,27 @@ enum ScreenshotMode {
     static var isOn: Bool { args.contains("-mtcScreenshot") }
     static var tab: String { value("-mtcTab") ?? "counter" }
     static var showDetails: Bool { isOn && args.contains("-mtcDetails") }
+
+    static var showSave: Bool { isOn && args.contains("-mtcSave") }
+    static var language: AppLanguage { value("-mtcLang").flatMap(AppLanguage.init) ?? .english }
+
+    /// Scroll the form on screen to its end when asked.
+    static func scrollToBottomIfAsked() {
+        guard isOn, args.contains("-mtcBottom") else { return }
+        func lists(in view: UIView) -> [UIScrollView] {
+            (view is UICollectionView ? [view as! UIScrollView] : []) + view.subviews.flatMap { lists(in: $0) }
+        }
+        // Repeated: rows are measured as they appear, so the end moves.
+        for delay in [1.5, 2.2, 2.9] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+                for list in windows.flatMap({ lists(in: $0) }) {
+                    let end = list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom
+                    if end > 0 { list.setContentOffset(CGPoint(x: 0, y: end), animated: false) }
+                }
+            }
+        }
+    }
 
     static var showOffertoryStats: Bool { isOn && args.contains("-mtcOffertoryStats") }
     /// The sample data's month or year, whatever today's date is.

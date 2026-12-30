@@ -13,6 +13,7 @@ struct MtcCounterApp: App {
                     #if DEBUG
                     ScreenshotMode.seed(appState)
                     ScreenshotMode.rotateIfAsked()
+                    ScreenshotMode.scrollToBottomIfAsked()
                     #endif
                 }
         }

@@ -33,6 +33,14 @@ class AppState: ObservableObject {
     @Published var incomingWatchOffertory: Offertory?
     private var incomingWatchSentAt: Double = 0
 
+    /// The app's language (Settings), remembered between launches.
+    @Published var language: AppLanguage = .english {
+        didSet {
+            AppLanguage.current = language
+            defaults.set(language.rawValue, forKey: "mtc_language")
+        }
+    }
+
     /// Parish and celebrant last used, offered again for the next service.
     @Published var lastParish: String = ""
     @Published var lastCelebrant: String = ""
@@ -291,6 +299,10 @@ class AppState: ObservableObject {
     }
 
     private func loadData() {
+        language = AppLanguage(rawValue: defaults.string(forKey: "mtc_language") ?? "") ?? .english
+        #if DEBUG
+        if ScreenshotMode.isOn { language = ScreenshotMode.language }
+        #endif
         if let data = defaults.data(forKey: "mtc_rounds"),
            let decoded = try? JSONDecoder().decode([Round].self, from: data) {
             rounds = decoded

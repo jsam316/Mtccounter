@@ -548,10 +548,12 @@ extension Offertory {
     }
 
     /// Lines for a shared message: each printed column's total, then the total.
-    var summaryLines: [String] {
+    var summaryLines: [String] { summaryLines(titled: { title(of: $0) }, total: "Total offertory") }
+
+    func summaryLines(titled title: (OffertoryColumn) -> String, total totalTitle: String) -> [String] {
         let info = currencyInfo
-        return printedColumns.map { "\(title(of: $0)): \(OffertoryMoney.plain(total(of: $0), info))" }
-            + ["Total offertory: \(OffertoryMoney.plain(totalMinor, info))"]
+        return printedColumns.map { "\(title($0)): \(OffertoryMoney.plain(total(of: $0), info))" }
+            + ["\(totalTitle): \(OffertoryMoney.plain(totalMinor, info))"]
     }
 }
 

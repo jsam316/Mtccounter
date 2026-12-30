@@ -13,6 +13,8 @@ swiftc -o "$OUT" \
   MtcCounter/Models/Offertory.swift \
   MtcCounter/Models/OffertoryData.swift \
   MtcCounter/Models/ServiceDetails.swift \
+  MtcCounter/Models/Language.swift \
+  MtcCounter/Models/MalayalamData.swift \
   MtcCounter/Models/Statistics.swift \
   MtcCounter/Models/AppState.swift \
   "MtcCounterWatch Watch App/WatchAppState.swift" \

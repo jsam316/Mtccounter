@@ -15,33 +15,43 @@ struct SettingsView: View {
         NavigationStack {
             ScrollViewReader { proxy in
             Form {
+                // MARK: Language (first, and named in both languages, so it can be found in either)
+                Section("Language · ഭാഷ") {
+                    Picker(tr("Language"), selection: $appState.language) {
+                        ForEach(AppLanguage.allCases, id: \.self) { language in
+                            Text(language.name).tag(language)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+
                 // MARK: Statistics (attendance and offertory)
                 StatisticsSections()
 
                 // MARK: Manage People & Parishes
-                Section("Manage") {
+                Section(tr("Manage")) {
                     Button(action: { showingManageCelebrants = true }) {
-                        Label("Manage Celebrants (\(appState.celebrants.count))",
+                        Label("\(tr("Manage Celebrants")) (\(appState.celebrants.count))",
                               systemImage: "person.badge.plus")
                     }
                     .foregroundColor(.primary)
 
                     Button(action: { showingManageParishes = true }) {
-                        Label("Manage Parishes (\(appState.parishes.count))",
+                        Label("\(tr("Manage Parishes")) (\(appState.parishes.count))",
                               systemImage: "building.2")
                     }
                     .foregroundColor(.primary)
                 }
 
                 // MARK: Export
-                Section("Export") {
+                Section(tr("Export")) {
                     Button(action: exportCSV) {
-                        Label("Export as CSV", systemImage: "tablecells")
+                        Label(tr("Export as CSV"), systemImage: "tablecells")
                     }
                     .disabled(appState.records.isEmpty)
 
                     Button(action: exportPDF) {
-                        Label("Export as PDF", systemImage: "doc.richtext")
+                        Label(tr("Export as PDF"), systemImage: "doc.richtext")
                     }
                     .disabled(appState.records.isEmpty)
                 }
@@ -49,33 +59,33 @@ struct SettingsView: View {
                 // MARK: Backup (same file format as the web app)
                 Section {
                     Button(action: exportBackup) {
-                        Label("Export Backup", systemImage: "square.and.arrow.up.on.square")
+                        Label(tr("Export Backup"), systemImage: "square.and.arrow.up.on.square")
                     }
                     .disabled(appState.records.isEmpty)
 
                     Button(action: { showingImporter = true }) {
-                        Label("Import Backup", systemImage: "square.and.arrow.down.on.square")
+                        Label(tr("Import Backup"), systemImage: "square.and.arrow.down.on.square")
                     }
                 } header: {
-                    Text("Backup")
+                    Text(tr("Backup"))
                 } footer: {
-                    Text("Backups use the same file as the web app, so you can move records between the iPhone and the web app (which also backs up to Google Drive). Importing merges: records are matched by date and service, the newer one wins, and nothing is deleted.")
+                    Text(tr("Backups use the same file as the web app, so you can move records between the iPhone and the web app (which also backs up to Google Drive). Importing merges: records are matched by date and service, the newer one wins, and nothing is deleted."))
                 }
 
                 // MARK: Data Management
-                Section("Data Management") {
+                Section(tr("Data Management")) {
                     Button(role: .destructive, action: { showingClearConfirm = true }) {
-                        Label("Clear All Records", systemImage: "trash")
+                        Label(tr("Clear All Records"), systemImage: "trash")
                     }
                     .disabled(appState.records.isEmpty)
                 }
 
                 // MARK: About
-                Section("About") {
-                    LabeledContent("App", value: "MTC Counter")
-                    LabeledContent("Version", value: "2.0")
-                    LabeledContent("Platform", value: "iOS + watchOS + Web")
-                    Text("MarThoma Church attendance tracking app for counting service attendees.")
+                Section(tr("About")) {
+                    LabeledContent(tr("App"), value: tr("MTC Counter"))
+                    LabeledContent(tr("Version"), value: "2.0")
+                    LabeledContent(tr("Platform"), value: "iOS + watchOS + Web")
+                    Text(tr("MarThoma Church attendance tracking app for counting service attendees."))
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -90,18 +100,18 @@ struct SettingsView: View {
             }
             #endif
             }
-            .navigationTitle("Settings")
+            .navigationTitle(tr("Settings"))
             .confirmationDialog(
-                "Clear all records?",
+                tr("Clear all records?"),
                 isPresented: $showingClearConfirm,
                 titleVisibility: .visible
             ) {
-                Button("Clear All Records", role: .destructive) {
+                Button(tr("Clear All Records"), role: .destructive) {
                     appState.clearAllRecords()
                 }
-                Button("Cancel", role: .cancel) {}
+                Button(tr("Cancel"), role: .cancel) {}
             } message: {
-                Text("This will permanently delete all \(appState.records.count) saved attendance records.")
+                Text(tr("This will permanently delete all {n} saved attendance records.", ["n": appState.records.count]))
             }
             .sheet(isPresented: $showingExportSheet) {
                 ActivityView(activityItems: exportItems)
@@ -109,19 +119,19 @@ struct SettingsView: View {
             .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json]) { result in
                 importBackup(result)
             }
-            .alert("Backup", isPresented: Binding(get: { backupMessage != nil }, set: { if !$0 { backupMessage = nil } })) {
-                Button("OK", role: .cancel) {}
+            .alert(tr("Backup"), isPresented: Binding(get: { backupMessage != nil }, set: { if !$0 { backupMessage = nil } })) {
+                Button(tr("OK"), role: .cancel) {}
             } message: {
                 Text(backupMessage ?? "")
             }
             .sheet(isPresented: $showingManageCelebrants) {
-                ManageListView(title: "Manage Celebrants",
+                ManageListView(title: tr("Manage Celebrants"),
                                items: appState.celebrants,
                                onAdd: { appState.addCelebrant($0) },
                                onDelete: { appState.deleteCelebrant($0) })
             }
             .sheet(isPresented: $showingManageParishes) {
-                ManageListView(title: "Manage Parishes",
+                ManageListView(title: tr("Manage Parishes"),
                                items: appState.parishes,
                                onAdd: { appState.addParish($0) },
                                onDelete: { appState.deleteParish($0) })
@@ -143,7 +153,7 @@ struct SettingsView: View {
             exportItems = [url]
             showingExportSheet = true
         } catch {
-            backupMessage = "The backup couldn't be created: \(error.localizedDescription)"
+            backupMessage = tr("The backup couldn't be created: {error}", ["error": error.localizedDescription])
         }
     }
 
@@ -154,14 +164,15 @@ struct SettingsView: View {
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             let changed = try appState.importBackup(try Data(contentsOf: url))
             backupMessage = changed == 0
-                ? "Nothing new: everything in this backup is already here."
-                : "Merged \(changed) record\(changed == 1 ? "" : "s") from the backup."
+                ? tr("Nothing new: everything in this backup is already here.")
+                : changed == 1 ? tr("Merged 1 record from the backup.")
+                : tr("Merged {n} records from the backup.", ["n": changed])
         } catch BackupError.tooLarge {
-            backupMessage = "That file is too large to be an MTC Counter backup."
+            backupMessage = tr("That file is too large to be an MTC Counter backup.")
         } catch BackupError.notAnMtcBackup {
-            backupMessage = "That file isn't an MTC Counter backup."
+            backupMessage = tr("That file isn't an MTC Counter backup.")
         } catch {
-            backupMessage = "The backup couldn't be read: \(error.localizedDescription)"
+            backupMessage = tr("The backup couldn't be read: {error}", ["error": error.localizedDescription])
         }
     }
 
