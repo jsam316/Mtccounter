@@ -418,5 +418,79 @@ let statsData = try! JSONEncoder().encode(statsReport)
 check(OffertoryStatsReport.decode(statsData) == statsReport, "the report survives the trip to the watch")
 check(OffertoryStatsReport.decode(Data("junk".utf8)) == nil && OffertoryStatsReport.decode(Data(count: OffertoryStatsReport.maxBytes + 1)) == nil, "junk and oversized data ignored")
 
+// MARK: Statistics by period and parish (same samples as tests/stats.test.js)
+
+func service(_ iso: String, _ male: Int, _ female: Int, parish: String = "St. Thomas", label: String = "",
+             sheet: Offertory? = nil) -> DatedRecord {
+    DatedRecord(AttendanceRecord(date: iso, isoDate: iso, service: label, parish: parish, celebrant: "Rev. A",
+                                 scriptureReference: "", rounds: [], totalMale: male, totalFemale: female,
+                                 notes: "", savedDate: t0, offertory: sheet))
+}
+let statHistory = [
+    service("2026-10-04", 40, 50), service("2026-10-04", 10, 12, label: "Evening"), service("2026-10-11", 42, 48),
+    service("2026-10-11", 20, 25, parish: "Ebenezer"),
+    service("2026-09-06", 30, 35), service("2026-09-13", 31, 36),
+    service("2025-10-05", 35, 40),
+    service("2026-03-01", 25, 30, parish: "Not specified"),
+]
+let october = StatisticsPeriod.month(year: 2026, month: 10)
+check(Statistics.filter(statHistory, period: october).map { $0.isoDate }
+      == ["2026-10-04", "2026-10-04", "2026-10-11", "2026-10-11"], "filter by month, oldest first")
+check(Statistics.filter(statHistory, period: october, parish: "St. Thomas").count == 3, "filter by parish")
+check(Statistics.filter(statHistory, period: .year(2026)).count == 7
+      && Statistics.filter(statHistory, period: .all).count == statHistory.count, "filter by year and all time")
+check(Statistics.parishes(in: statHistory) == ["Ebenezer", "St. Thomas"], "parishes: distinct, sorted, without Not specified")
+
+let octStats = Statistics(statHistory, period: october, parish: "St. Thomas")
+check(octStats.attendance.services == 3 && octStats.attendance.total == 202 && octStats.attendance.male == 92
+      && octStats.attendance.female == 110 && octStats.attendance.average == 67, "attendance totals and rounded average")
+check(octStats.attendance.highest?.isoDate == "2026-10-04" && octStats.attendance.lowest?.record.service == "Evening",
+      "highest (the first of equals) and lowest service")
+check(octStats.attendanceChanges.map { $0.percent } == [2, -11], "average compared with September 2026 and October 2025")
+check(octStats.offertory == nil && octStats.currencies.isEmpty, "no offertory figures when none was counted")
+let noStats = Statistics([], period: october)
+check(noStats.attendance.average == 0 && noStats.attendance.highest == nil && noStats.attendanceChanges.isEmpty, "nothing recorded")
+
+check(Statistics.percentChange(110, from: 100) == 10 && Statistics.percentChange(90, from: 100) == -10
+      && Statistics.percentChange(50, from: 0) == nil, "percent change, and nothing to compare with")
+check(Statistics.percentChange(39, from: 40) == -2 && Statistics.percentChange(41, from: 40) == 3, "halves round as in the web app")
+
+check(october.comparisons.map { $0.period } == [.month(year: 2026, month: 9), .month(year: 2025, month: 10)],
+      "a month compares with the previous month and the same month last year")
+check(StatisticsPeriod.month(year: 2026, month: 1).comparisons[0].period == .month(year: 2025, month: 12), "January compares with December")
+check(StatisticsPeriod.month(year: 2026, month: 12).shifted(by: 1) == .month(year: 2027, month: 1), "December steps to January")
+check(StatisticsPeriod.year(2026).comparisons.map { $0.period } == [.year(2025)] && StatisticsPeriod.all.comparisons.isEmpty,
+      "a year compares with the previous year; all time with nothing")
+let enUS = Locale(identifier: "en_US")
+check(october.label(locale: enUS) == "October 2026" && StatisticsPeriod.year(2026).label() == "2026"
+      && october.comparisons.map { $0.label(locale: enUS) } == ["Sep", "Oct 2025"], "period labels")
+check(StatisticsPeriod.current(.month, date: statsNow, timeZone: utc.timeZone) == .month(year: 2026, month: 11)
+      && StatisticsPeriod.current(.year, date: statsNow, timeZone: utc.timeZone) == .year(2026), "the current period")
+
+let offHistory = [
+    service("2026-11-10", 40, 50, sheet: sample),                       // 222.200
+    service("2026-11-17", 40, 50, sheet: second),                       // 70.500
+    service("2026-11-24", 40, 50),                                      // no offertory counted
+    service("2026-11-29", 40, 50, sheet: rupees),                       // INR 2,500.00
+    service("2026-10-06", 40, 50, sheet: octSheet),                     // 100.000
+]
+let november = StatisticsPeriod.month(year: 2026, month: 11)
+let novStats = Statistics(offHistory, period: november)
+check(novStats.currencies == ["KWD", "INR"] && novStats.offertory?.summary.currency == "KWD", "the most used currency is shown first")
+check(novStats.offertory?.summary.total == 292700 && novStats.offertory?.summary.services == 2
+      && novStats.offertory?.summary.average == 146350, "one currency's total, never mixed with another")
+check(novStats.offertory?.highestDate == "2026-11-10" && novStats.offertory?.lowestDate == "2026-11-17", "dates of the highest and lowest offertory")
+check(novStats.offertory?.changes.map { $0.percent } == [46], "average offertory compared with October")
+check(novStats.offertory?.summary.share(of: .offertory) == 45, "share of the total by type")
+let novINR = Statistics(offHistory, period: november, currency: "INR")
+check(novINR.offertory?.summary.total == 250000 && novINR.offertory?.changes.isEmpty == true, "a picked currency is compared only with itself")
+check(Statistics(offHistory, period: october, currency: "INR").offertory?.summary.currency == "KWD", "a currency not used in the period falls back")
+
+let undated = DatedRecord(AttendanceRecord(date: "sometime", celebrant: "", scriptureReference: "", rounds: [], totalMale: 1,
+                                           totalFemale: 1, notes: "", savedDate: t0))
+check(Statistics.filter([undated], period: .all).count == 1 && Statistics.filter([undated], period: .year(2026)).isEmpty,
+      "a record without a readable date counts only towards all time")
+check(Statistics.filter([DatedRecord(legacy)], period: .month(year: 2026, month: 9)).count == 1, "an older record is dated from its display date")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

@@ -10,6 +10,8 @@ import UIKit
 ///   -mtcTab <name>           open counter, offertory, history or settings
 ///   -mtcDetails              open the service details over the counter
 ///   -mtcLocked               turn the counting lock on
+///   -mtcStatsYear            show the statistics for the year, not the month
+///   -mtcOffertoryStats       scroll Settings to the offertory statistics
 ///   -mtcLandscape            turn the screen to landscape
 enum ScreenshotMode {
     private static let args = ProcessInfo.processInfo.arguments
@@ -17,6 +19,13 @@ enum ScreenshotMode {
     static var isOn: Bool { args.contains("-mtcScreenshot") }
     static var tab: String { value("-mtcTab") ?? "counter" }
     static var showDetails: Bool { isOn && args.contains("-mtcDetails") }
+
+    static var showOffertoryStats: Bool { isOn && args.contains("-mtcOffertoryStats") }
+    /// The sample data's month or year, whatever today's date is.
+    static var statisticsPeriod: StatisticsPeriod? {
+        guard isOn else { return nil }
+        return args.contains("-mtcStatsYear") ? .year(2026) : .month(year: 2026, month: 11)
+    }
 
     private static func value(_ key: String) -> String? {
         guard let i = args.firstIndex(of: key), i + 1 < args.count else { return nil }
@@ -55,7 +64,8 @@ enum ScreenshotMode {
         sheet.setUnits(6, .special, "10")
         appState.offertory = sheet
 
-        func record(_ iso: String, _ m: Int, _ f: Int, _ kwd: [String: Int]) -> AttendanceRecord {
+        func record(_ iso: String, _ m: Int, _ f: Int, _ kwd: [String: Int],
+                    parish: String? = nil) -> AttendanceRecord {
             var s = Offertory.empty(currency: "KWD", venue: "NECK - Hall of Peace")
             for (label, units) in kwd { s.setUnits(units, .offertory, label) }
             s.signatures[0] = OffertorySignature(name: "Thomas Mathew",
@@ -64,15 +74,17 @@ enum ScreenshotMode {
             let d = day(iso)
             let f2 = DateFormatter()
             f2.dateStyle = .long
-            return AttendanceRecord(date: f2.string(from: d), isoDate: iso, service: "", parish: details.parish,
+            return AttendanceRecord(date: f2.string(from: d), isoDate: iso, service: "", parish: parish ?? details.parish,
                                     celebrant: details.celebrant, sermon: "Trusting in a Caring God",
                                     scriptureReference: "Matthew 6:19-34", rounds: [], totalMale: m, totalFemale: f,
                                     notes: "", savedDate: d, offertory: s)
         }
         appState.records = [
+            record("2026-11-08", 31, 40, ["10": 4, "5": 3], parish: "Ebenezer"),
             record("2026-11-03", 78, 99, ["20": 4, "10": 3, "1": 12]),
             record("2026-10-27", 74, 92, ["20": 3, "10": 4, "1": 20]),
             record("2026-10-20", 80, 95, ["20": 5, "1": 9]),
+            record("2025-11-04", 70, 88, ["20": 4, "1": 15]),
         ]
         appState.countingLocked = args.contains("-mtcLocked")
     }

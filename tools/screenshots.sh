@@ -39,8 +39,11 @@ details|-mtcTab counter -mtcDetails
 offertory|-mtcTab offertory
 history|-mtcTab history
 settings|-mtcTab settings
+statistics-offertory|-mtcTab settings -mtcOffertoryStats
+statistics-year|-mtcTab settings -mtcStatsYear
 counter-landscape|-mtcTab counter -mtcLandscape
-offertory-landscape|-mtcTab offertory -mtcLandscape'
+offertory-landscape|-mtcTab offertory -mtcLandscape
+settings-landscape|-mtcTab settings -mtcLandscape'
 
 while IFS='|' read -r UDID NAME; do
   [ -n "$UDID" ] || continue
