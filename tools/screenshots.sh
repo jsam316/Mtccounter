@@ -49,8 +49,13 @@ ml-offertory-end|-mtcLang ml -mtcTab offertory -mtcBottom
 ml-history|-mtcLang ml -mtcTab history
 ml-settings|-mtcLang ml -mtcTab settings
 ml-settings-end|-mtcLang ml -mtcTab settings -mtcBottom
+statistics-offertory|-mtcTab settings -mtcOffertoryStats
+statistics-year|-mtcTab settings -mtcStatsYear
+ml-statistics-offertory|-mtcLang ml -mtcTab settings -mtcOffertoryStats
+ml-statistics-year|-mtcLang ml -mtcTab settings -mtcStatsYear
 counter-landscape|-mtcTab counter -mtcLandscape
 offertory-landscape|-mtcTab offertory -mtcLandscape
+settings-landscape|-mtcTab settings -mtcLandscape
 ml-counter-landscape|-mtcLang ml -mtcTab counter -mtcLandscape'
 
 while IFS='|' read -r UDID NAME; do

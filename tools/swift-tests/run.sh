@@ -15,6 +15,7 @@ swiftc -o "$OUT" \
   MtcCounter/Models/ServiceDetails.swift \
   MtcCounter/Models/Language.swift \
   MtcCounter/Models/MalayalamData.swift \
+  MtcCounter/Models/Statistics.swift \
   MtcCounter/Models/AppState.swift \
   "MtcCounterWatch Watch App/WatchAppState.swift" \
   tools/swift-tests/main.swift

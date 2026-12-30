@@ -9,7 +9,9 @@ class AppState: ObservableObject {
     @Published var male: Int = 0 { didSet { saveLiveCounts() } }
     @Published var female: Int = 0 { didSet { saveLiveCounts() } }
     @Published var rounds: [Round] = []
-    @Published var records: [AttendanceRecord] = []
+    @Published var records: [AttendanceRecord] = [] { didSet { datedRecords = records.map(DatedRecord.init) } }
+    /// The same records with their dates worked out, for the statistics.
+    private(set) var datedRecords: [DatedRecord] = []
     @Published var celebrants: [String] = []
     @Published var parishes: [String] = []
 
@@ -400,9 +402,4 @@ class AppState: ObservableObject {
         }
         return csv
     }
-
-    // MARK: - Offertory statistics
-
-    /// Every saved offertory sheet, for the statistics.
-    var offertorySheets: [Offertory] { records.compactMap { $0.offertory } }
 }
