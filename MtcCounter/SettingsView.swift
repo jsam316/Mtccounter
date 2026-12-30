@@ -11,82 +11,12 @@ struct SettingsView: View {
     @State private var showingImporter = false
     @State private var backupMessage: String?
 
-    private var totalAttendees: Int {
-        appState.records.reduce(0) { $0 + $1.total }
-    }
-    private var avgAttendance: Int {
-        appState.records.isEmpty ? 0 : totalAttendees / appState.records.count
-    }
-    private var highestRecord: AttendanceRecord? {
-        appState.records.max(by: { $0.total < $1.total })
-    }
-    private var totalMale: Int { appState.records.reduce(0) { $0 + $1.totalMale } }
-    private var totalFemale: Int { appState.records.reduce(0) { $0 + $1.totalFemale } }
-
-    // Offertory statistics
-    @State private var offertoryCurrency = ""
-    private var offertoryCurrencies: [String] {
-        OffertorySummary.currencies(in: appState.offertorySheets).map { $0.code }
-    }
-    /// The currency on show: the one picked, else the most used.
-    private var shownCurrency: String {
-        offertoryCurrencies.contains(offertoryCurrency) ? offertoryCurrency : (offertoryCurrencies.first ?? "")
-    }
-    private var offertoryStats: OffertorySummary {
-        OffertorySummary.summarize(appState.offertorySheets, currency: shownCurrency)
-    }
-    private func money(_ minor: Int) -> String {
-        OffertoryMoney.plain(minor, OffertoryCurrency.find(shownCurrency) ?? OffertoryCurrency.fallback)
-    }
-    /// "KWD 254.700 (60%)": a column's amount and its share of the total.
-    private func share(of column: OffertoryColumn) -> String {
-        let amount = offertoryStats.columns[column] ?? 0
-        let total = offertoryStats.total
-        let percent = total > 0 ? Int((Double(amount) / Double(total) * 100).rounded()) : 0
-        return "\(money(amount)) (\(percent)%)"
-    }
-
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             Form {
-                // MARK: Statistics
-                Section("Statistics") {
-                    LabeledContent("Total Services", value: "\(appState.records.count)")
-                    if !appState.records.isEmpty {
-                        LabeledContent("Total Attendees", value: "\(totalAttendees)")
-                        LabeledContent("Average Attendance", value: "\(avgAttendance)")
-                        LabeledContent("Total Male", value: "\(totalMale)")
-                        LabeledContent("Total Female", value: "\(totalFemale)")
-                        if let high = highestRecord {
-                            LabeledContent("Highest Service", value: "\(high.total) on \(high.date)")
-                        }
-                    }
-                }
-
-                // MARK: Offertory statistics (one currency at a time)
-                if !offertoryCurrencies.isEmpty {
-                    Section {
-                        if offertoryCurrencies.count > 1 {
-                            Picker("Currency", selection: Binding(get: { shownCurrency }, set: { offertoryCurrency = $0 })) {
-                                ForEach(offertoryCurrencies, id: \.self) { code in
-                                    Text(code).tag(code)
-                                }
-                            }
-                        }
-                        LabeledContent("Total offertory", value: money(offertoryStats.total))
-                        LabeledContent("Services with offertory", value: "\(offertoryStats.services)")
-                        LabeledContent("Average per service", value: money(offertoryStats.average))
-                        LabeledContent("Highest", value: money(offertoryStats.highest))
-                        LabeledContent("Lowest", value: money(offertoryStats.lowest))
-                        ForEach(offertoryStats.columnsShown, id: \.rawValue) { column in
-                            LabeledContent(column.title, value: share(of: column))
-                        }
-                    } header: {
-                        Text("Offertory statistics")
-                    } footer: {
-                        Text("Amounts in different currencies are never added together.")
-                    }
-                }
+                // MARK: Statistics (attendance and offertory)
+                StatisticsSections()
 
                 // MARK: Manage People & Parishes
                 Section("Manage") {
@@ -151,6 +81,15 @@ struct SettingsView: View {
                 }
             }
             .readableWidth()
+            #if DEBUG
+            .onAppear {
+                guard ScreenshotMode.showOffertoryStats else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    proxy.scrollTo(StatisticsSections.offertoryID, anchor: .top)
+                }
+            }
+            #endif
+            }
             .navigationTitle("Settings")
             .confirmationDialog(
                 "Clear all records?",
