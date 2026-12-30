@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "300000000000000000000001"
-               BuildableName = "MtcCounterWatch.app"
+               BuildableName = "MtcCounterWatch Watch App.app"
                BlueprintName = "MtcCounterWatch Watch App"
                ReferencedContainer = "container:MtcCounter.xcodeproj">
             </BuildableReference>
@@ -45,7 +45,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "300000000000000000000001"
-            BuildableName = "MtcCounterWatch.app"
+            BuildableName = "MtcCounterWatch Watch App.app"
             BlueprintName = "MtcCounterWatch Watch App"
             ReferencedContainer = "container:MtcCounter.xcodeproj">
          </BuildableReference>
@@ -62,7 +62,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "300000000000000000000001"
-            BuildableName = "MtcCounterWatch.app"
+            BuildableName = "MtcCounterWatch Watch App.app"
             BlueprintName = "MtcCounterWatch Watch App"
             ReferencedContainer = "container:MtcCounter.xcodeproj">
          </BuildableReference>
