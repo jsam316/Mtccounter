@@ -1,0 +1,39 @@
+name: Watch screenshots
+
+# Takes screenshots of every Apple Watch screen on a small and a large watch
+# (tools/watch-screenshots.sh) so the layout can be checked on both.
+# Runs on working branches and on request; never on main.
+
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'MtcCounterWatch Watch App/**'
+      # Compiled into the Watch app too.
+      - 'MtcCounter/Models/Offertory.swift'
+      - 'MtcCounter/Models/OffertoryData.swift'
+      - 'MtcCounter/SignaturePad.swift'
+      - 'MtcCounter.xcodeproj/**'
+      - 'tools/watch-screenshots.sh'
+      - '.github/workflows/watch-screenshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take screenshots
+        run: bash tools/watch-screenshots.sh
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-screenshots
+          path: build/watch-screenshots
+          if-no-files-found: warn
+          retention-days: 7

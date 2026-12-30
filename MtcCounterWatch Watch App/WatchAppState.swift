@@ -30,8 +30,8 @@ class WatchAppState: ObservableObject {
 
     private let defaults: UserDefaults
 
-    init() {
-        self.defaults = UserDefaults(suiteName: WatchAppState.appGroupSuite) ?? .standard
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults ?? UserDefaults(suiteName: WatchAppState.appGroupSuite) ?? .standard
         loadData()
     }
 

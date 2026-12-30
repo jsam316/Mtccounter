@@ -100,8 +100,7 @@ struct WatchOffertoryView: View {
 
                 Section {
                     Button(action: {
-                        link.send(sheet)
-                        WKInterfaceDevice.current().play(.success)
+                        WKInterfaceDevice.current().play(link.send(sheet) ? .success : .failure)
                     }) {
                         Label("Send to iPhone", systemImage: "iphone.and.arrow.forward")
                     }
@@ -119,11 +118,19 @@ struct WatchOffertoryView: View {
                         Label("Clear sheet", systemImage: "trash")
                     }
                     .disabled(sheet.isEmpty || signed)
+                    .id("clear")
                 } footer: {
                     Text("The signatures go with the sheet. Make the PDF on the iPhone.")
                 }
             }
+            #if DEBUG
+            .watchScreenshotScroll()
+            .watchScreenshotUnits()
+            .onAppear { if WatchScreenshotMode.opens("sign") { signing = 0 } }
+            #endif
             .navigationTitle("Offertory")
+            // "Sent" is about the sheet as it was: drop it once that changes.
+            .onChange(of: sheet) { _ in link.status = nil }
             .fullScreenCover(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } })) {
                 if let index = signing {
                     WatchSignView(index: index)
@@ -329,12 +336,16 @@ struct WatchOffertoryStatsView: View {
                     Text("From the iPhone, \(report.generatedAt.formatted(date: .abbreviated, time: .shortened))")
                         .font(.caption2)
                         .foregroundColor(.secondary)
+                        .id("updated")
                 } else {
                     Text("Open MTC Counter on the iPhone to see the offertory statistics here.")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
             }
+            #if DEBUG
+            .watchScreenshotScroll()
+            #endif
             .navigationTitle("Statistics")
         }
     }

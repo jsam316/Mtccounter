@@ -45,8 +45,8 @@ class AppState: ObservableObject {
 
     private let defaults: UserDefaults
 
-    init() {
-        self.defaults = UserDefaults(suiteName: AppState.appGroupSuite) ?? .standard
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults ?? UserDefaults(suiteName: AppState.appGroupSuite) ?? .standard
         loadData()
     }
 
