@@ -35,6 +35,8 @@ struct WatchRoundsView: View {
                             .font(.caption2.monospacedDigit())
                             .foregroundColor(.secondary)
                     }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .listRowBackground(Color.clear)
 
                     ForEach(Array(appState.rounds.enumerated()), id: \.element.id) { i, round in
@@ -49,6 +51,8 @@ struct WatchRoundsView: View {
                                 .font(.caption.bold())
                                 .foregroundColor(.indigo)
                         }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 appState.removeRound(id: round.id)

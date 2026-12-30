@@ -23,12 +23,13 @@ struct WatchCounterView: View {
                 controls
             }
             .padding(.top, 8)
-            .padding(.bottom, 11) // the page dots
+            .padding(.bottom, 17) // the page dots
             .padding(.horizontal, 2)
             .ignoresSafeArea()
         } else {
             VStack(spacing: 4) {
-                grandTotal(size: 44)
+                grandTotal(size: 40)
+                    .fixedSize() // full size, never squeezed by the rows below
                 split
                 Divider()
                 controls
