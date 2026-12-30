@@ -213,21 +213,21 @@ struct WatchSignView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text("Signature (\(index + 1))")
-                .font(.caption2)
-                .foregroundColor(.secondary)
             SignaturePad(strokes: signature.strokes,
                          color: OffertorySignature.ink(signature.color).color,
                          enabled: !appState.offertory.isEmpty) { stroke in
                 appState.addSignatureStroke(index, stroke)
             }
+            .accessibilityLabel("Signature \(index + 1) box")
             HStack(spacing: 8) {
                 ForEach(OffertorySignature.inks, id: \.key) { ink in
                     Button(action: { appState.setSignatureColor(index, ink.key) }) {
                         Circle()
                             .fill(ink.color)
-                            .frame(width: 20, height: 20)
-                            .overlay(Circle().stroke(Color.white, lineWidth: signature.color == ink.key ? 2 : 0))
+                            .frame(width: 22, height: 22)
+                            // The dark inks need an edge to show on black.
+                            .overlay(Circle().stroke(signature.color == ink.key ? Color.white : Color.gray,
+                                                     lineWidth: signature.color == ink.key ? 2 : 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(ink.title) pen")
@@ -240,7 +240,10 @@ struct WatchSignView: View {
                 .disabled(!signature.isSigned)
                 .accessibilityLabel("Clear signature")
             }
+            // Small, to leave the box as much room as possible.
             Button("Done") { dismiss() }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .tint(.indigo)
         }
         .padding(.horizontal, 4)
@@ -272,6 +275,7 @@ struct WatchUnitsView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text("\(units)")
                 .font(.system(size: 40, weight: .bold, design: .rounded))
                 .monospacedDigit()

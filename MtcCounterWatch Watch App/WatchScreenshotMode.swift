@@ -59,6 +59,7 @@ enum WatchScreenshotMode {
         sheet.setUnits(4, .wedding, "10")
         sheet.setUnits(2, .special, "20")
         // The units screen can't change a signed sheet, so show it unsigned.
+        sheet.setUnits(23, .upakoshanam, "0.500")
         if !opens("units") {
             sheet.signatures[0] = OffertorySignature(name: "Thomas Mathew",
                                                      strokes: [[80, 600, 200, 250, 330, 700, 460, 300, 600, 650, 760, 380]],
@@ -108,7 +109,7 @@ private struct WatchScreenshotUnits: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .navigationDestination(isPresented: $open) { WatchUnitsView(column: .offertory, label: "0.500") }
+            .navigationDestination(isPresented: $open) { WatchUnitsView(column: .upakoshanam, label: "0.500") }
             .onAppear {
                 guard WatchScreenshotMode.opens("units") else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { open = true }

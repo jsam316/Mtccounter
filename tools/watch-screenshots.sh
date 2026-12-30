@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Screenshots of every Apple Watch screen on a small and a large watch, with
+# Screenshots of every Apple Watch screen on watches from 40 to 49 mm, with
 # sample data (WatchScreenshotMode.swift, debug builds only), so the layout can
-# be checked on both. Needs macOS with Xcode. Used by
+# be checked on each. Needs macOS with Xcode. Used by
 # .github/workflows/watch-screenshots.yml; output in build/watch-screenshots.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,7 +17,7 @@ APP=$(find build/dd-watch/Build/Products/Debug-watchsimulator -maxdepth 1 -name 
 BUNDLE=com.mtc.counter.watchkitapp
 echo "App: $APP"
 
-# The smallest and the largest watch, newest watchOS first: "udid|name" lines.
+# One watch of each size, smallest to largest, newest watchOS first: "udid|name" lines.
 xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 data = json.load(sys.stdin)["devices"]
@@ -25,7 +25,7 @@ version = lambda r: [int(n) for n in re.findall(r"\d+", r.split("watchOS")[-1])]
 runtimes = sorted((r for r in data if "watchOS" in r), key=version, reverse=True)
 for r in runtimes:
     print(r, [d["name"] for d in data[r]], file=sys.stderr)
-for pattern in [r"40mm", r"49mm|Ultra"]:
+for pattern in [r"40mm", r"42mm", r"44mm", r"46mm", r"49mm|Ultra"]:
     hit = next((d for r in runtimes for d in data[r] if re.search(pattern, d["name"])), None)
     if hit is None:
         sys.exit("No simulator matches " + pattern)
@@ -40,6 +40,7 @@ counter-large|-mtcPage counter -mtcLarge
 counter-large-locked|-mtcPage counter -mtcLarge -mtcLocked
 rounds|-mtcPage rounds
 rounds-large|-mtcPage rounds -mtcLarge
+rounds-end|-mtcPage rounds -mtcScroll clear
 rounds-empty|-mtcPage rounds -mtcEmpty
 offertory|-mtcPage offertory
 offertory-signatures|-mtcPage offertory -mtcScroll signatures

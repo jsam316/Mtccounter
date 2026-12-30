@@ -1,7 +1,7 @@
 name: Watch screenshots
 
-# Takes screenshots of every Apple Watch screen on a small and a large watch
-# (tools/watch-screenshots.sh) so the layout can be checked on both.
+# Takes screenshots of every Apple Watch screen on watches from 40 to 49 mm
+# (tools/watch-screenshots.sh) so the layout can be checked on each.
 # Runs on working branches and on request; never on main.
 
 on:
