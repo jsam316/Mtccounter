@@ -191,7 +191,8 @@ def to_grayscale_icon(img):
 
 def save_icon(img, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    img.save(path, 'PNG', optimize=True)
+    # App Store icons must be square with no transparency; the system rounds the corners.
+    img.convert('RGB').save(path, 'PNG', optimize=True)
     print(f"  Saved: {path}")
 
 
