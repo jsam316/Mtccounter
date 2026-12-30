@@ -30,8 +30,8 @@ class WatchAppState: ObservableObject {
 
     private let defaults: UserDefaults
 
-    init() {
-        self.defaults = UserDefaults(suiteName: WatchAppState.appGroupSuite) ?? .standard
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults ?? UserDefaults(suiteName: WatchAppState.appGroupSuite) ?? .standard
         loadData()
     }
 
@@ -148,7 +148,10 @@ class WatchAppState: ObservableObject {
         } else {
             offertory = Offertory.empty(currency: preferredCurrency())
         }
-        male = max(0, defaults.integer(forKey: "mtc_watch_live_male"))
-        female = max(0, defaults.integer(forKey: "mtc_watch_live_female"))
+        // Read both before setting either: setting one saves both.
+        let savedMale = max(0, defaults.integer(forKey: "mtc_watch_live_male"))
+        let savedFemale = max(0, defaults.integer(forKey: "mtc_watch_live_female"))
+        male = savedMale
+        female = savedFemale
     }
 }

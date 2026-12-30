@@ -10,7 +10,7 @@ mkdir -p "$OUT"
 
 xcodebuild build -quiet \
   -project MtcCounter.xcodeproj -scheme MtcCounter -configuration Debug \
-  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO
 APP=$(find build/dd/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
 BUNDLE=com.mtc.counter

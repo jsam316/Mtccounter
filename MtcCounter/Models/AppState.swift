@@ -47,8 +47,8 @@ class AppState: ObservableObject {
 
     private let defaults: UserDefaults
 
-    init() {
-        self.defaults = UserDefaults(suiteName: AppState.appGroupSuite) ?? .standard
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults ?? UserDefaults(suiteName: AppState.appGroupSuite) ?? .standard
         loadData()
     }
 
@@ -313,8 +313,11 @@ class AppState: ObservableObject {
         } else {
             offertory = Offertory.empty(currency: preferredCurrency())
         }
-        male = max(0, defaults.integer(forKey: "mtc_live_male"))
-        female = max(0, defaults.integer(forKey: "mtc_live_female"))
+        // Read both before setting either: setting one saves both.
+        let savedMale = max(0, defaults.integer(forKey: "mtc_live_male"))
+        let savedFemale = max(0, defaults.integer(forKey: "mtc_live_female"))
+        male = savedMale
+        female = savedFemale
         lastParish = defaults.string(forKey: "mtc_last_parish") ?? ""
         lastCelebrant = defaults.string(forKey: "mtc_last_celebrant") ?? ""
 

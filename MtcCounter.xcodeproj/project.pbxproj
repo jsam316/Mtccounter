@@ -36,13 +36,39 @@
 		B0000000000000000000001B /* OffertoryData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* OffertoryData.swift */; };
 		B0000000000000000000001C /* WatchOffertoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001C /* WatchOffertoryView.swift */; };
 		B0000000000000000000001D /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001D /* WatchLink.swift */; };
+		B000000000000000000000A1 /* WatchScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000A1 /* WatchScreenshotMode.swift */; };
 		B0000000000000000000001E /* PhoneWatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001E /* PhoneWatchLink.swift */; };
 		B0000000000000000000001F /* SignaturePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001F /* SignaturePad.swift */; };
 		B00000000000000000000021 /* ScreenshotMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000020 /* ScreenshotMode.swift */; };
 		B00000000000000000000020 /* SignaturePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001F /* SignaturePad.swift */; };
 		B0000000000000000000000F /* AttendanceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000010 /* AttendanceRecord.swift (Watch) */; };
 		B00000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000011 /* Assets.xcassets (Watch) */; };
+		B000000000000000000000B1 /* MtcCounterWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A00000000000000000000012 /* MtcCounterWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D000000000000000000000B2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 100000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 300000000000000000000001;
+			remoteInfo = "MtcCounterWatch Watch App";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C000000000000000000000B3 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				B000000000000000000000B1 /* MtcCounterWatch Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A00000000000000000000001 /* MtcCounterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MtcCounterApp.swift; sourceTree = "<group>"; };
@@ -73,12 +99,13 @@
 		A0000000000000000000000F /* WatchAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAppState.swift; sourceTree = "<group>"; };
 		A0000000000000000000001C /* WatchOffertoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOffertoryView.swift; sourceTree = "<group>"; };
 		A0000000000000000000001D /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
+		A000000000000000000000A1 /* WatchScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchScreenshotMode.swift; sourceTree = "<group>"; };
 		A0000000000000000000001E /* PhoneWatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWatchLink.swift; sourceTree = "<group>"; };
 		A0000000000000000000001F /* SignaturePad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignaturePad.swift; sourceTree = "<group>"; };
 		A00000000000000000000020 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
 		A00000000000000000000010 /* AttendanceRecord.swift (Watch) */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendanceRecord.swift; sourceTree = "<group>"; };
 		A00000000000000000000011 /* Assets.xcassets (Watch) */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		A00000000000000000000012 /* MtcCounterWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MtcCounterWatch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000012 /* MtcCounterWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MtcCounterWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -112,7 +139,7 @@
 			isa = PBXGroup;
 			children = (
 				A0000000000000000000000A /* MtcCounter.app */,
-				A00000000000000000000012 /* MtcCounterWatch.app */,
+				A00000000000000000000012 /* MtcCounterWatch Watch App.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -164,6 +191,7 @@
 				A0000000000000000000000E /* WatchRoundsView.swift */,
 				A0000000000000000000001C /* WatchOffertoryView.swift */,
 				A0000000000000000000001D /* WatchLink.swift */,
+				A000000000000000000000A1 /* WatchScreenshotMode.swift */,
 				A0000000000000000000000F /* WatchAppState.swift */,
 				A00000000000000000000010 /* AttendanceRecord.swift (Watch) */,
 				A00000000000000000000011 /* Assets.xcassets (Watch) */,
@@ -181,10 +209,12 @@
 				C00000000000000000000001 /* Sources */,
 				C00000000000000000000002 /* Resources */,
 				C00000000000000000000003 /* Frameworks */,
+				C000000000000000000000B3 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D000000000000000000000B4 /* PBXTargetDependency */,
 			);
 			name = MtcCounter;
 			productName = MtcCounter;
@@ -205,7 +235,7 @@
 			);
 			name = "MtcCounterWatch Watch App";
 			productName = "MtcCounterWatch Watch App";
-			productReference = A00000000000000000000012 /* MtcCounterWatch.app */;
+			productReference = A00000000000000000000012 /* MtcCounterWatch Watch App.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -308,11 +338,20 @@
 				B0000000000000000000001B /* OffertoryData.swift in Sources */,
 				B0000000000000000000001C /* WatchOffertoryView.swift in Sources */,
 				B0000000000000000000001D /* WatchLink.swift in Sources */,
+				B000000000000000000000A1 /* WatchScreenshotMode.swift in Sources */,
 				B00000000000000000000020 /* SignaturePad.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D000000000000000000000B4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 300000000000000000000001 /* MtcCounterWatch Watch App */;
+			targetProxy = D000000000000000000000B2 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		D00000000000000000000001 /* Debug */ = {
