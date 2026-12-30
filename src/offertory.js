@@ -140,10 +140,12 @@ export function normalizeOffertory(raw, fallbackCurrency = 'KWD') {
     }
   }
   const text = (v, max) => String(v ?? '').trim().slice(0, max);
-  return {
+  const off = {
     currency, venue: text(raw?.venue, 80), specialLabel: text(raw?.specialLabel, 30), counts,
     signatures: [0, 1].map(i => normalizeSignature(raw?.signatures?.[i])),
   };
+  off.locked = !isOffertoryEmpty(off) && (raw?.locked === true || isFullySigned(off));
+  return off;
 }
 
 // A signature is the pen strokes drawn on screen, not a picture: each stroke
@@ -179,6 +181,21 @@ export function normalizeSignature(raw) {
 /** True once at least one of the two people has signed. */
 export function isSigned(off) {
   return !!off?.signatures?.some(s => s.strokes.length > 0);
+}
+
+/** True when both people have signed. */
+function isFullySigned(off) {
+  return off.signatures.length > 0 && off.signatures.every(s => s.strokes.length > 0);
+}
+
+/**
+ * True when the sheet can't be edited. One signature locks it until that
+ * signature is cleared. Once both people have signed, `locked` is set and
+ * stays set: a signature can be redone, but the offertory can only be
+ * replaced by starting a new sheet.
+ */
+export function isSheetLocked(off) {
+  return !!off?.locked || isSigned(off);
 }
 
 /**
@@ -358,7 +375,7 @@ export function loadOffertory() {
 // ── Actions ───────────────────────────────────────────────────────────────────
 
 export function setOffertoryCurrency(code) {
-  if (!isCurrency(code) || code === _off.currency) return;
+  if (!isCurrency(code) || code === _off.currency || isSheetLocked(_off)) return;
   const apply = () => {
     // Counts carry over for notes and coins the new currency also has.
     _off = normalizeOffertory({ ..._off, currency: code }, code);
@@ -381,7 +398,7 @@ export function setOffertoryTab(tab) {
 
 function _onUnitsInput(e) {
   const input = e.target.closest('.off-units');
-  if (!input || _tab === 'total' || isSigned(_off)) return;
+  if (!input || _tab === 'total' || isSheetLocked(_off)) return;
   const key = input.closest('.off-row').dataset.key;
   const units = parseUnits(input.value);
   input.classList.toggle('input-invalid', units === null);
@@ -392,7 +409,7 @@ function _onUnitsInput(e) {
 }
 
 function _onTextInput(e) {
-  if (isSigned(_off)) return;
+  if (isSheetLocked(_off)) return;
   if (e.target.id === 'offVenue') _off.venue = e.target.value.trim().slice(0, 80);
   else if (e.target.id === 'offSpecialName') { _off.specialLabel = e.target.value.trim().slice(0, 30); _renderTabs(); }
   else return;
@@ -416,7 +433,7 @@ function _renderRows() {
   _renderTabs();
   const sheet = offertorySheet(_off);
   const readOnly = _tab === 'total';
-  const locked = isSigned(_off) ? ' disabled' : '';
+  const locked = isSheetLocked(_off) ? ' disabled' : '';
   document.getElementById('offRows').innerHTML =
     '<div class="off-row off-row-head"><span>' + t('offertoryDenomination') + '</span><span>'
     + t('offertoryUnit') + '</span><span>' + _off.currency + '</span></div>'
@@ -502,9 +519,9 @@ function _paintPad(canvas, strokes, color) {
   }
 }
 
-/** Show the stored signatures and names, and lock the sheet's fields while signed. */
+/** Show the stored signatures and names, and disable the sheet's fields while locked. */
 function _renderSignatures() {
-  const signed = isSigned(_off);
+  const readOnly = isSheetLocked(_off);
   document.querySelectorAll('.off-sign-box').forEach(box => {
     const sig = _off.signatures[Number(box.dataset.sig)];
     _paintPad(box.querySelector('.off-sign-pad'), sig.strokes, sig.color);
@@ -513,8 +530,9 @@ function _renderSignatures() {
     const name = box.querySelector('.off-sign-name');
     if (document.activeElement !== name) name.value = sig.name;
   });
-  for (const id of ['offCurrency', 'offVenue', 'offSpecialName']) document.getElementById(id).disabled = signed;
-  document.getElementById('offSignedNote').hidden = !signed;
+  for (const id of ['offCurrency', 'offVenue', 'offSpecialName']) document.getElementById(id).disabled = readOnly;
+  document.getElementById('offSignedNote').hidden = !readOnly || _off.locked;
+  document.getElementById('offLockedNote').hidden = !_off.locked;
 }
 
 let _pen = null; // the stroke being drawn: { index, canvas, points }
@@ -555,11 +573,12 @@ function _onPenMove(e) {
 
 function _onPenUp() {
   if (!_pen) return;
-  const wasSigned = isSigned(_off);
+  const wasReadOnly = isSheetLocked(_off);
   _off.signatures[_pen.index].strokes.push(_pen.points);
+  if (isFullySigned(_off)) _off.locked = true; // for good, even if a signature is redone
   _pen = null;
   _persist();
-  if (!wasSigned) _renderRows(); // first signature: the counts become read-only
+  if (!wasReadOnly) _renderRows(); // first signature: the counts become read-only
   _renderSignatures();
 }
 
@@ -588,6 +607,12 @@ export function clearSignature(index) {
     _renderRows();
     _renderSignatures();
   });
+  triggerHaptic('light');
+}
+
+/** Put a finished (locked) sheet away and count again from zero; Undo brings it back. */
+export function startNewSheet() {
+  withUndo(t('offertoryNewSheetDone'), clearOffertory);
   triggerHaptic('light');
 }
 

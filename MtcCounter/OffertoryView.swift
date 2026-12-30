@@ -11,10 +11,12 @@ struct OffertoryView: View {
     @State private var shareItems: [Any] = []
     @State private var showingShare = false
     @State private var pendingCurrency: String?
+    @State private var confirmingNewSheet = false
 
     private var sheet: Offertory { appState.offertory }
     private var info: OffertoryCurrency { sheet.currencyInfo }
-    private var signed: Bool { sheet.isSigned }
+    /// Signed, so nothing on the sheet but the signatures can change.
+    private var signed: Bool { sheet.isReadOnly }
     private var selectedColumn: OffertoryColumn? { OffertoryColumn(rawValue: selected) }
 
     private struct Tab: Identifiable {
@@ -80,7 +82,10 @@ struct OffertoryView: View {
         } header: {
             Text(tr("Sheet"))
         } footer: {
-            if signed {
+            if sheet.locked {
+                Label(tr("Signatures done. The offertory can no longer be changed."), systemImage: "lock.fill")
+                    .foregroundColor(.orange)
+            } else if signed {
                 Label(tr("Signed. Clear the signatures to change the counts."), systemImage: "lock.fill")
                     .foregroundColor(.orange)
             } else {
@@ -212,12 +217,23 @@ struct OffertoryView: View {
             ForEach(0..<2, id: \.self) { index in
                 signatureBox(index)
             }
+            if sheet.locked {
+                Button(role: .destructive, action: { confirmingNewSheet = true }) {
+                    Label(tr("Start a new sheet"), systemImage: "doc.badge.plus")
+                }
+                .confirmationDialog(tr("Start a new sheet?"), isPresented: $confirmingNewSheet, titleVisibility: .visible) {
+                    Button(tr("Start a new sheet"), role: .destructive) { appState.clearOffertory() }
+                    Button(tr("Cancel"), role: .cancel) {}
+                } message: {
+                    Text(tr("The signed sheet's counts and signatures will be removed. To keep them, save the record first."))
+                }
+            }
         } header: {
             Text(tr("Signatures"))
         } footer: {
             Text(sheet.isEmpty
                  ? tr("Count the offertory first, then sign.")
-                 : tr("Sign with a finger. Once signed, the counts are locked until the signatures are cleared."))
+                 : tr("Sign with a finger. The first signature locks the counts. After both, they can no longer be changed."))
         }
     }
 

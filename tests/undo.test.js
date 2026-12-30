@@ -35,3 +35,21 @@ test('settings outside the undo set are not touched', () => {
   restoreSnapshot(snap);
   assert.equal(localStorage.getItem('language'), 'en');
 });
+
+test('undo never rolls back a sheet both people have signed', () => {
+  localStorage.clear();
+  localStorage.setItem(KEYS.offertory, '{"n":1}');
+  localStorage.setItem(KEYS.rounds, '[1]');
+  const before = takeSnapshot();
+  localStorage.setItem(KEYS.offertory, '{"n":2,"locked":true}'); // signed after the snapshot
+  localStorage.setItem(KEYS.rounds, '[]');
+  restoreSnapshot(before);
+  assert.equal(localStorage.getItem(KEYS.offertory), '{"n":2,"locked":true}');
+  assert.equal(localStorage.getItem(KEYS.rounds), '[1]', 'the rest is still undone');
+
+  // Starting a new sheet can be undone: the signed one comes back.
+  const signed = takeSnapshot();
+  localStorage.setItem(KEYS.offertory, '{"n":0,"locked":false}');
+  restoreSnapshot(signed);
+  assert.equal(localStorage.getItem(KEYS.offertory), '{"n":2,"locked":true}');
+});

@@ -14,8 +14,8 @@ struct WatchOffertoryView: View {
     @State private var signing: Int?
 
     private var sheet: Offertory { appState.offertory }
-    /// A signed sheet is locked until the signatures are cleared.
-    private var signed: Bool { sheet.isSigned }
+    /// One signature locks the sheet until it is cleared; both lock it for good.
+    private var signed: Bool { sheet.isReadOnly }
     private var info: OffertoryCurrency { sheet.currencyInfo }
 
     private var currencyBinding: Binding<String> {
@@ -67,7 +67,10 @@ struct WatchOffertoryView: View {
                 } header: {
                     Text(info.code)
                 } footer: {
-                    if signed {
+                    if sheet.locked {
+                        Label("Signatures done. The offertory can no longer be changed.", systemImage: "lock.fill")
+                            .foregroundColor(.orange)
+                    } else if signed {
                         Label("Signed. Clear the signatures to change the counts.", systemImage: "lock.fill")
                             .foregroundColor(.orange)
                     }
@@ -115,9 +118,9 @@ struct WatchOffertoryView: View {
                     }
                     .disabled(signed)
                     Button(role: .destructive, action: { showingClearConfirm = true }) {
-                        Label("Clear sheet", systemImage: "trash")
+                        Label(sheet.locked ? "Start a new sheet" : "Clear sheet", systemImage: "trash")
                     }
-                    .disabled(sheet.isEmpty || signed)
+                    .disabled(sheet.isEmpty || (signed && !sheet.locked))
                     .id("clear")
                 } footer: {
                     Text("The signatures go with the sheet. Make the PDF on the iPhone.")
@@ -136,8 +139,9 @@ struct WatchOffertoryView: View {
                     WatchSignView(index: index)
                 }
             }
-            .confirmationDialog("Clear the offertory sheet?", isPresented: $showingClearConfirm) {
-                Button("Clear", role: .destructive) {
+            .confirmationDialog(sheet.locked ? "Start a new sheet? The signed one is removed from the watch." : "Clear the offertory sheet?",
+                                isPresented: $showingClearConfirm) {
+                Button(sheet.locked ? "Start a new sheet" : "Clear", role: .destructive) {
                     appState.clearOffertory()
                     WKInterfaceDevice.current().play(.failure)
                 }
@@ -260,7 +264,7 @@ struct WatchUnitsView: View {
     private var info: OffertoryCurrency { appState.offertory.currencyInfo }
     private var units: Int { appState.offertory.units(column, label) }
 
-    private var signed: Bool { appState.offertory.isSigned }
+    private var signed: Bool { appState.offertory.isReadOnly }
 
     private func set(_ n: Int) {
         guard !signed else { return }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   parseUnits, denominations, splitAmount, formatAmount, formatMoney, normalizeOffertory, offertorySheet,
   isOffertoryEmpty, numberToWords, amountInWords, currencyDecimals, minorUnitName, guessCurrency,
-  formDate, buildOffertoryReport, offertorySummary, normalizeSignature, isSigned, SIGN_GRID, INKS, CURRENCIES, COLUMNS,
+  formDate, buildOffertoryReport, offertorySummary, normalizeSignature, isSigned, isSheetLocked, SIGN_GRID, INKS, CURRENCIES, COLUMNS,
 } from '../src/offertory.js';
 import { translations } from '../src/translations.js';
 
@@ -224,6 +224,18 @@ test('signatures: stored as pen strokes, cleaned up, and carried to the PDF', ()
   assert.deepEqual(r.totals, buildOffertoryReport(sample).totals);
   // A sheet saved before signatures existed still loads, unsigned.
   assert.ok(!isSigned(normalizeOffertory({ currency: 'KWD', counts: { offertory: { '1': 2 } } })));
+});
+
+test('one signature locks the sheet until cleared; both lock it for good', () => {
+  const pen = { strokes: [[1, 2, 3, 4]] }, none = { strokes: [] };
+  const make = (signatures, extra) => normalizeOffertory({ ...sample, signatures, ...extra });
+  assert.ok(!isSheetLocked(make([none, none])));
+  assert.ok(isSheetLocked(make([pen, none])));
+  assert.equal(make([pen, none]).locked, false);
+  assert.equal(make([pen, pen]).locked, true, 'also a sheet signed before the lock existed');
+  assert.ok(isSheetLocked(make([none, none], { locked: true })), 'clearing the signatures does not unlock it');
+  assert.equal(make([none, none], { locked: 'yes' }).locked, false);
+  assert.equal(normalizeOffertory({ locked: true }).locked, false, 'an empty sheet is never stuck');
 });
 
 test('signature pen colour: a fixed set, black by default, carried to the PDF', () => {

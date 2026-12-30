@@ -373,6 +373,27 @@ check(adopted?.totalMinor == 70000, "total from the watch's counts")
 var signedPhone = phoneSheet
 signedPhone.signatures[0].strokes = [[1, 2, 3, 4]]
 check(signedPhone.adopting(watchSheet) == nil, "a signed sheet is never changed")
+// One signature locks until it is cleared; both lock for good.
+var lockTest = watchSheet
+let lockCounts = lockTest.counts
+let lockColumn = OffertoryColumn.offertory, lockLabel = lockTest.currencyInfo.denominations[0]
+let lockUnits = lockTest.units(lockColumn, lockLabel)
+lockTest.signatures[0].strokes = [[1, 2, 3, 4]]
+lockTest.setUnits(77, lockColumn, lockLabel)
+check(lockTest.isReadOnly && !lockTest.locked && lockTest.counts == lockCounts, "one signature locks the counts")
+lockTest.signatures[0].strokes = []
+lockTest.setUnits(77, lockColumn, lockLabel)
+check(lockTest.units(lockColumn, lockLabel) == 77, "clearing the only signature unlocks them")
+lockTest.setUnits(lockUnits, lockColumn, lockLabel)
+for i in 0..<2 { lockTest.signatures[i].strokes.append([1, 2, 3, 4]) }
+check(lockTest.locked, "both signatures lock the sheet")
+for i in 0..<2 { lockTest.signatures[i].strokes = [] }
+lockTest.setUnits(77, lockColumn, lockLabel)
+check(lockTest.isReadOnly && lockTest.counts == lockCounts, "clearing both signatures does not unlock it")
+check(lockTest.changingCurrency(to: "INR") == lockTest, "nor can its currency change")
+check(lockTest.adopting(watchSheet) == nil, "nor can the watch replace it")
+check(OffertoryTransfer.decode(OffertoryTransfer.encode(lockTest)!) == lockTest, "the lock is stored and sent")
+check(phoneSheet.adopting(lockTest)?.locked == true, "a locked watch sheet arrives locked")
 check(adopted?.isSigned == false, "an unsigned watch sheet arrives unsigned")
 var signedOnWatch = watchSheet
 signedOnWatch.signatures[0] = OffertorySignature(name: "Thomas Mathew", strokes: [[100, 500, 300, 200]], color: "navy")

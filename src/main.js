@@ -40,7 +40,7 @@ import { initCloud, connectCloud, disconnectCloud, backupNow,
 import { injectIconSprite }                                  from './icons.js';
 import { initOffertory, loadOffertory, renderOffertory,
          setOffertoryCurrency, setOffertoryTab,
-         exportOffertoryPDF, clearSignature,
+         exportOffertoryPDF, clearSignature, startNewSheet,
          setSignatureColor }                                  from './offertory.js';
 
 // Icons first: markup and every render below reference them.
@@ -79,7 +79,7 @@ document.addEventListener('mtc:language-changed', () => {
 // Expose everything called from inline HTML onclick handlers.
 Object.assign(window, {
   toggleCountingLock,
-  setOffertoryCurrency, setOffertoryTab, exportOffertoryPDF, clearSignature, setSignatureColor,
+  setOffertoryCurrency, setOffertoryTab, exportOffertoryPDF, clearSignature, startNewSheet, setSignatureColor,
   changeMale, changeFemale, newRecord, addToRoundTotal,
   removeRound, clearRounds, tapCounterBox, toggleRoundsExpanded,
   saveRecord, loadRecord, deleteRecord, filterHistory,

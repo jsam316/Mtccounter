@@ -1918,7 +1918,12 @@ button:active { transform: scale(0.96); }
   color: #fcd34d; font-size: 12.5px; font-weight: 600; line-height: 1.35;
 }
 .off-signed-note[hidden] { display: none; }
-.off-signed-note .icon { width: 15px; height: 15px; }
+.off-signed-note .icon { width: 15px; height: 15px; flex: none; }
+.off-new-sheet {
+  flex: none; margin-left: auto; padding: 5px 11px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; box-shadow: none;
+  background: transparent; border: 1px solid currentColor; color: inherit;
+}
 .light-mode .off-signed-note { background: rgba(251, 191, 36, 0.14); border-color: rgba(217, 119, 6, 0.35); color: #b45309; }
 .off-rows .off-units:disabled, .off-fields :disabled { opacity: 0.75; cursor: not-allowed; }
 .off-sign { margin-bottom: 12px; }

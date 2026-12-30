@@ -75,7 +75,7 @@ struct ContentView: View {
         .environment(\.locale, appState.language.locale)
         .alert(tr("Offertory from Apple Watch"),
                isPresented: Binding(get: { appState.incomingWatchOffertory != nil }, set: { _ in })) {
-            if appState.offertory.isSigned {
+            if appState.offertory.isReadOnly {
                 Button(tr("OK"), role: .cancel) { appState.ignoreWatchOffertory() }
             } else {
                 Button(tr("Use it")) {
@@ -94,7 +94,9 @@ struct ContentView: View {
         guard let sheet = appState.incomingWatchOffertory else { return "" }
         var text = tr("Counted on the watch: {amount}.", ["amount": OffertoryMoney.plain(sheet.totalMinor, sheet.currencyInfo)])
         if sheet.isSigned { text += " " + tr("Signed on the watch.") }
-        if appState.offertory.isSigned {
+        if appState.offertory.locked {
+            text += "\n\n" + tr("The signatures on this phone's sheet are done, so it can't be changed. Save the record or start a new sheet, then send again from the watch.")
+        } else if appState.offertory.isSigned {
             text += "\n\n" + tr("This phone's sheet is signed, so it can't be changed. Clear its signatures, then send again from the watch.")
         } else if appState.offertory.isEmpty {
             text += "\n\n" + tr("Use it to fill this phone's Offertory sheet.")

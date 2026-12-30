@@ -73,6 +73,8 @@ export const FROM_WEB = {
   'Sign here': 'offertorySignHere',
   'Name (optional)': 'offertorySignName',
   'Signed. Clear the signatures to change the counts.': 'offertorySignedNote',
+  'Signatures done. The offertory can no longer be changed.': 'offertoryLockedNote',
+  'Start a new sheet': 'offertoryNewSheet',
   'Count the offertory first, then sign.': 'offertorySignCountFirst',
   'Offertory PDF': 'offertoryPdf',
 
@@ -126,6 +128,8 @@ export const IPHONE_ONLY = {
   'Signed on the watch.': 'വാച്ചിൽ ഒപ്പിട്ടു.',
   "This phone's sheet is signed, so it can't be changed. Clear its signatures, then send again from the watch.":
     'ഈ ഫോണിലെ ഷീറ്റിൽ ഒപ്പിട്ടതിനാൽ അത് മാറ്റാനാവില്ല. ഒപ്പുകൾ മായ്ച്ച ശേഷം വാച്ചിൽ നിന്ന് വീണ്ടും അയയ്ക്കുക.',
+  "The signatures on this phone's sheet are done, so it can't be changed. Save the record or start a new sheet, then send again from the watch.":
+    'ഈ ഫോണിലെ ഷീറ്റിൽ ഒപ്പുകൾ പൂർത്തിയായതിനാൽ അത് മാറ്റാനാവില്ല. റെക്കോർഡ് സേവ് ചെയ്യുകയോ പുതിയ ഷീറ്റ് തുടങ്ങുകയോ ചെയ്ത ശേഷം വാച്ചിൽ നിന്ന് വീണ്ടും അയയ്ക്കുക.',
   "Use it to fill this phone's Offertory sheet.": 'ഈ ഫോണിലെ സ്തോത്രകാഴ്ച ഷീറ്റ് പൂരിപ്പിക്കാൻ ഇത് ഉപയോഗിക്കുക.',
   "Using it replaces the counts on this phone's Offertory sheet.":
     'ഇത് ഉപയോഗിച്ചാൽ ഈ ഫോണിലെ സ്തോത്രകാഴ്ച ഷീറ്റിലെ എണ്ണം മാറ്റിസ്ഥാപിക്കും.',
@@ -157,8 +161,11 @@ export const IPHONE_ONLY = {
   '{note} units': '{note}: എണ്ണം',
   '{ink} pen': '{ink} പേന',
   'Signature box': 'ഒപ്പിടാനുള്ള കളം',
-  'Sign with a finger. Once signed, the counts are locked until the signatures are cleared.':
-    'വിരൽ കൊണ്ട് ഒപ്പിടുക. ഒപ്പിട്ടാൽ, ഒപ്പുകൾ മായ്ക്കുന്നതുവരെ എണ്ണം ലോക്ക് ആയിരിക്കും.',
+  'Sign with a finger. The first signature locks the counts. After both, they can no longer be changed.':
+    'വിരൽ കൊണ്ട് ഒപ്പിടുക. ആദ്യ ഒപ്പോടെ എണ്ണം ലോക്ക് ആകും. രണ്ട് ഒപ്പും ആയാൽ എണ്ണം ഇനി മാറ്റാനാവില്ല.',
+  'Start a new sheet?': 'പുതിയ ഷീറ്റ് തുടങ്ങണോ?',
+  "The signed sheet's counts and signatures will be removed. To keep them, save the record first.":
+    'ഒപ്പിട്ട ഷീറ്റിലെ എണ്ണവും ഒപ്പുകളും നീക്കം ചെയ്യും. അവ സൂക്ഷിക്കാൻ ആദ്യം റെക്കോർഡ് സേവ് ചെയ്യുക.',
   'The sheet is saved with the service when you save the record on the Counter tab.':
     'കൗണ്ടർ ടാബിൽ റെക്കോർഡ് സേവ് ചെയ്യുമ്പോൾ ഷീറ്റും ശുശ്രൂഷയോടൊപ്പം സേവ് ചെയ്യും.',
   'Change currency?': 'കറൻസി മാറ്റണോ?',
