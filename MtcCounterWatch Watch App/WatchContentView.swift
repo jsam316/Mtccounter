@@ -2,7 +2,15 @@ import SwiftUI
 
 struct WatchContentView: View {
     @EnvironmentObject var appState: WatchAppState
-    @State private var page = 0
+    @State private var page = WatchContentView.firstPage
+
+    private static var firstPage: Int {
+        #if DEBUG
+        return WatchScreenshotMode.page
+        #else
+        return 0
+        #endif
+    }
 
     /// While counting is locked the page can't change from the counter.
     private var selection: Binding<Int> {

@@ -37,28 +37,31 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
         receive(applicationContext)
     }
 
-    func send(_ sheet: Offertory) {
+    /// Hand the sheet over for delivery. False when it couldn't be, with the
+    /// reason in `status`.
+    @discardableResult
+    func send(_ sheet: Offertory) -> Bool {
         guard WCSession.isSupported() else {
             status = "This watch can't talk to the iPhone."
-            return
+            return false
         }
         let session = WCSession.default
         guard session.activationState == .activated else {
             start()
             status = "Not connected to the iPhone yet. Try again in a moment."
-            return
+            return false
         }
         guard session.isCompanionAppInstalled else {
             status = "MTC Counter isn't installed on the iPhone."
-            return
+            return false
         }
         guard let data = OffertoryTransfer.encode(sheet) else {
             status = "Couldn't prepare the sheet to send."
-            return
+            return false
         }
         guard data.count <= OffertoryTransfer.maxBytes else {
             status = "The signatures are too detailed to send. Clear them and sign again."
-            return
+            return false
         }
         do {
             try session.updateApplicationContext([
@@ -66,8 +69,10 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
                 OffertoryTransfer.sentAtKey: Date().timeIntervalSince1970,
             ])
             status = "Sent. It appears on the iPhone when MTC Counter is open."
+            return true
         } catch {
             status = "Couldn't send: \(error.localizedDescription)"
+            return false
         }
     }
 

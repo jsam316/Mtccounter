@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import UIKit
 import WatchConnectivity
 
 /// Talks to the Apple Watch app. Receives the offertory sheet counted on the
@@ -9,6 +10,7 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate {
     static let shared = PhoneWatchLink()
     private weak var appState: AppState?
     private var recordsWatcher: AnyCancellable?
+    private var openWatcher: AnyCancellable?
 
     func start(_ appState: AppState) {
         self.appState = appState
@@ -16,6 +18,9 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate {
         // Send fresh statistics whenever the saved records change.
         recordsWatcher = appState.$records
             .debounce(for: .seconds(1), scheduler: RunLoop.main)
+            .sink { [weak self] _ in self?.sendStatistics() }
+        // And when the app is opened again, so "this month" is the current one.
+        openWatcher = NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in self?.sendStatistics() }
         let session = WCSession.default
         session.delegate = self
@@ -47,6 +52,12 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate {
         let report = OffertoryStatsReport.make(from: services)
         guard let data = try? JSONEncoder().encode(report) else { return }
         try? session.updateApplicationContext([OffertoryStatsReport.key: data])
+    }
+
+    /// The watch app was just installed, or a watch paired, while this app was
+    /// already running: nothing could be sent before now.
+    func sessionWatchStateDidChange(_ session: WCSession) {
+        DispatchQueue.main.async { [weak self] in self?.sendStatistics() }
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}
