@@ -39,8 +39,19 @@ details|-mtcTab counter -mtcDetails
 offertory|-mtcTab offertory
 history|-mtcTab history
 settings|-mtcTab settings
+ml-counter|-mtcLang ml -mtcTab counter
+ml-counter-locked|-mtcLang ml -mtcTab counter -mtcLocked
+ml-save|-mtcLang ml -mtcTab counter -mtcSave
+ml-details|-mtcLang ml -mtcTab counter -mtcDetails
+ml-details-end|-mtcLang ml -mtcTab counter -mtcDetails -mtcBottom
+ml-offertory|-mtcLang ml -mtcTab offertory
+ml-offertory-end|-mtcLang ml -mtcTab offertory -mtcBottom
+ml-history|-mtcLang ml -mtcTab history
+ml-settings|-mtcLang ml -mtcTab settings
+ml-settings-end|-mtcLang ml -mtcTab settings -mtcBottom
 counter-landscape|-mtcTab counter -mtcLandscape
-offertory-landscape|-mtcTab offertory -mtcLandscape'
+offertory-landscape|-mtcTab offertory -mtcLandscape
+ml-counter-landscape|-mtcLang ml -mtcTab counter -mtcLandscape'
 
 while IFS='|' read -r UDID NAME; do
   [ -n "$UDID" ] || continue
@@ -56,6 +67,8 @@ while IFS='|' read -r UDID NAME; do
   xcrun simctl status_bar "$UDID" override --time 9:41 2>/dev/null || true
   xcrun simctl install "$UDID" "$APP"
   while IFS='|' read -r SHOT ARGS; do
+    # Malayalam (longer labels) on the narrowest and widest models only, to save time.
+    if [[ "$SHOT" == ml-* && ! "$NAME" =~ ^(iPhone|iPad\ mini|iPad\ Pro\ 13) ]]; then continue; fi
     if [ "$TURNED" = 0 ] && [[ "$SHOT" == *landscape* ]]; then
       # Device > Rotate Left (Command-Left Arrow) in the Simulator app.
       osascript -e 'tell application "Simulator" to activate' \

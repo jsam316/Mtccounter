@@ -13,6 +13,9 @@ struct SignaturePad: View {
     let strokes: [[Int]]
     let color: Color
     let enabled: Bool
+    /// Shown and read out; the iPhone app passes these in its own language.
+    var prompt = "Sign here"
+    var boxLabel = "Signature box"
     let onStroke: ([Int]) -> Void
 
     @State private var current: [Int] = []
@@ -24,7 +27,7 @@ struct SignaturePad: View {
                 SignatureShape(strokes: current.isEmpty ? strokes : strokes + [current])
                     .stroke(color, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
                 if strokes.isEmpty && current.isEmpty {
-                    Text("Sign here")
+                    Text(prompt)
                         .font(.caption)
                         .foregroundColor(.gray)
                         .padding(.bottom, 6)
@@ -52,7 +55,7 @@ struct SignaturePad: View {
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.4), lineWidth: 1))
         .opacity(enabled ? 1 : 0.55)
-        .accessibilityLabel("Signature box")
+        .accessibilityLabel(boxLabel)
     }
 
     private static func grid(_ fraction: CGFloat) -> Int {

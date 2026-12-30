@@ -13,6 +13,7 @@ struct HistoryView: View {
             $0.service.localizedCaseInsensitiveContains(searchText) ||
             $0.parish.localizedCaseInsensitiveContains(searchText) ||
             $0.date.localizedCaseInsensitiveContains(searchText) ||
+            $0.shownDate.localizedCaseInsensitiveContains(searchText) ||
             $0.scriptureReference.localizedCaseInsensitiveContains(searchText) ||
             $0.sermon.localizedCaseInsensitiveContains(searchText)
         }
@@ -22,14 +23,14 @@ struct HistoryView: View {
         if horizontalSizeClass == .regular {
             NavigationSplitView {
                 sidebarContent
-                    .navigationTitle("History")
+                    .navigationTitle(tr("History"))
             } detail: {
                 splitDetailContent
             }
         } else {
             NavigationStack {
                 phoneListContent
-                    .navigationTitle("History")
+                    .navigationTitle(tr("History"))
             }
         }
     }
@@ -50,7 +51,7 @@ struct HistoryView: View {
                     ids.forEach { appState.deleteRecord(id: $0) }
                 }
             }
-            .searchable(text: $searchText, prompt: "Search by date, celebrant, parish…")
+            .searchable(text: $searchText, prompt: tr("Search by date, celebrant, parish…"))
         }
     }
 
@@ -65,10 +66,10 @@ struct HistoryView: View {
                 Image(systemName: "clock")
                     .font(.system(size: 52))
                     .foregroundColor(.secondary)
-                Text("Select a record")
+                Text(tr("Select a record"))
                     .font(.title3)
                     .foregroundColor(.secondary)
-                Text("Choose a record from the sidebar to view details.")
+                Text(tr("Choose a record from the sidebar to view details."))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
@@ -94,7 +95,7 @@ struct HistoryView: View {
                     ids.forEach { appState.deleteRecord(id: $0) }
                 }
             }
-            .searchable(text: $searchText, prompt: "Search by date, celebrant, parish…")
+            .searchable(text: $searchText, prompt: tr("Search by date, celebrant, parish…"))
         }
     }
 
@@ -103,10 +104,10 @@ struct HistoryView: View {
             Image(systemName: "clock.badge.questionmark")
                 .font(.system(size: 64))
                 .foregroundColor(.secondary)
-            Text("No records yet")
+            Text(tr("No records yet"))
                 .font(.title3)
                 .foregroundColor(.secondary)
-            Text("Save your first attendance record from the Counter tab.")
+            Text(tr("Save your first attendance record from the Counter tab."))
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -124,7 +125,7 @@ struct RecordRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(record.service.isEmpty ? record.date : "\(record.date) · \(record.service)")
+                Text(record.service.isEmpty ? record.shownDate : "\(record.shownDate) · \(record.service)")
                     .font(.headline)
                 Spacer()
                 Text("\(record.total)")
@@ -142,15 +143,15 @@ struct RecordRow: View {
                     .foregroundColor(.secondary)
             }
             HStack(spacing: 16) {
-                Label("\(record.totalMale) Male", systemImage: "person.fill")
+                Label("\(record.totalMale) \(tr("Male"))", systemImage: "person.fill")
                     .font(.caption)
                     .foregroundColor(.blue)
-                Label("\(record.totalFemale) Female", systemImage: "person.fill")
+                Label("\(record.totalFemale) \(tr("Female"))", systemImage: "person.fill")
                     .font(.caption)
                     .foregroundColor(.pink)
             }
             if let sheet = record.offertory {
-                Label("Offertory \(OffertoryMoney.plain(sheet.totalMinor, sheet.currencyInfo))", systemImage: "banknote")
+                Label("\(tr("Offertory")) \(OffertoryMoney.plain(sheet.totalMinor, sheet.currencyInfo))", systemImage: "banknote")
                     .font(.caption)
                     .foregroundColor(.green)
             }
@@ -182,46 +183,46 @@ struct RecordDetailView: View {
 
     var body: some View {
         List {
-            Section("Attendance") {
-                LabeledContent("Date", value: record.date)
+            Section(tr("Attendance")) {
+                LabeledContent(tr("Date"), value: record.shownDate)
                 if !record.service.isEmpty {
-                    LabeledContent("Service", value: record.service)
+                    LabeledContent(tr("Service"), value: record.service)
                 }
-                LabeledContent("Male", value: "\(record.totalMale)")
-                LabeledContent("Female", value: "\(record.totalFemale)")
-                LabeledContent("Total", value: "\(record.total)")
+                LabeledContent(tr("Male"), value: "\(record.totalMale)")
+                LabeledContent(tr("Female"), value: "\(record.totalFemale)")
+                LabeledContent(tr("Total"), value: "\(record.total)")
             }
 
             if !record.celebrant.isEmpty || !record.parish.isEmpty ||
                !record.coCelebrants.isEmpty || !record.sermon.isEmpty ||
                !record.scriptureReference.isEmpty {
-                Section("Service") {
+                Section(tr("Service")) {
                     if !record.parish.isEmpty {
-                        LabeledContent("Parish", value: record.parish)
+                        LabeledContent(tr("Parish"), value: record.parish)
                     }
                     if !record.celebrant.isEmpty {
-                        LabeledContent("Celebrant", value: record.celebrant)
+                        LabeledContent(tr("Celebrant"), value: record.celebrant)
                     }
                     if !record.coCelebrants.isEmpty {
-                        LabeledContent("Co-Celebrants", value: record.coCelebrants)
+                        LabeledContent(tr("Co-Celebrants"), value: record.coCelebrants)
                     }
                     if !record.sermon.isEmpty {
-                        LabeledContent("Sermon", value: record.sermon)
+                        LabeledContent(tr("Sermon"), value: record.sermon)
                     }
                     if !record.scriptureReference.isEmpty {
-                        LabeledContent("Scripture", value: record.scriptureReference)
+                        LabeledContent(tr("Scripture"), value: record.scriptureReference)
                     }
                 }
             }
 
             if !record.rounds.isEmpty {
-                Section("Rounds (\(record.rounds.count))") {
+                Section("\(tr("Rounds")) (\(record.rounds.count))") {
                     ForEach(Array(record.rounds.enumerated()), id: \.element.id) { index, round in
                         HStack {
-                            Text("Round \(index + 1)")
+                            Text(tr("Round {n}", ["n": index + 1]))
                                 .foregroundColor(.secondary)
                             Spacer()
-                            Text("\(round.male)M  \(round.female)F  = \(round.total)")
+                            Text(round.shownCounts)
                                 .font(.subheadline.monospacedDigit())
                         }
                     }
@@ -229,49 +230,49 @@ struct RecordDetailView: View {
             }
 
             if let sheet = record.offertory {
-                Section("Offertory") {
+                Section(tr("Offertory")) {
                     if !sheet.venue.isEmpty {
-                        LabeledContent("Venue", value: sheet.venue)
+                        LabeledContent(tr("Venue"), value: sheet.venue)
                     }
                     ForEach(sheet.printedColumns, id: \.rawValue) { column in
-                        LabeledContent(sheet.title(of: column),
+                        LabeledContent(sheet.shownTitle(of: column),
                                        value: OffertoryMoney.plain(sheet.total(of: column), sheet.currencyInfo))
                     }
-                    LabeledContent("Total offertory", value: OffertoryMoney.plain(sheet.totalMinor, sheet.currencyInfo))
+                    LabeledContent(tr("Total offertory"), value: OffertoryMoney.plain(sheet.totalMinor, sheet.currencyInfo))
                     Text(OffertoryMoney.inWords(sheet.totalMinor, sheet.currencyInfo))
                         .font(.footnote)
                         .foregroundColor(.secondary)
                     if sheet.isSigned {
-                        Label("Signed", systemImage: "signature")
+                        Label(tr("Signed"), systemImage: "signature")
                             .font(.footnote)
                             .foregroundColor(.secondary)
                     }
                     Button(action: { shareOffertoryPDF(sheet) }) {
-                        Label("Offertory PDF", systemImage: "doc.richtext")
+                        Label(tr("Offertory PDF"), systemImage: "doc.richtext")
                     }
                 }
             }
 
             if !record.notes.isEmpty {
-                Section("Notes") {
+                Section(tr("Notes")) {
                     Text(record.notes)
                         .foregroundColor(.secondary)
                 }
             }
 
-            Section("Share") {
+            Section(tr("Share")) {
                 Button(action: shareWhatsApp) {
-                    Label("Share to WhatsApp", systemImage: "message.fill")
+                    Label(tr("Share to WhatsApp"), systemImage: "message.fill")
                         .foregroundColor(.green)
                 }
                 ShareLink(item: record.shareText) {
-                    Label("Share as Text", systemImage: "square.and.arrow.up")
+                    Label(tr("Share as Text"), systemImage: "square.and.arrow.up")
                         .foregroundColor(.indigo)
                 }
             }
         }
         .readableWidth()
-        .navigationTitle(record.date)
+        .navigationTitle(record.shownDate)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingShare) {
             ActivityView(activityItems: shareItems)
@@ -298,21 +299,21 @@ struct RecordDetailView: View {
 
 extension AttendanceRecord {
     var shareText: String {
-        var lines: [String] = ["MTC Attendance — \(date)" + (service.isEmpty ? "" : " (\(service))")]
-        if !parish.isEmpty { lines.append("Parish: \(parish)") }
-        if !celebrant.isEmpty { lines.append("Celebrant: \(celebrant)") }
-        if !coCelebrants.isEmpty { lines.append("Co-Celebrants: \(coCelebrants)") }
-        if !sermon.isEmpty { lines.append("Sermon: \(sermon)") }
-        if !scriptureReference.isEmpty { lines.append("Scripture: \(scriptureReference)") }
-        lines.append("Male: \(totalMale)  Female: \(totalFemale)  Total: \(total)")
+        var lines: [String] = ["\(tr("MTC Attendance")) — \(shownDate)" + (service.isEmpty ? "" : " (\(service))")]
+        if !parish.isEmpty { lines.append("\(tr("Parish")): \(parish)") }
+        if !celebrant.isEmpty { lines.append("\(tr("Celebrant")): \(celebrant)") }
+        if !coCelebrants.isEmpty { lines.append("\(tr("Co-Celebrants")): \(coCelebrants)") }
+        if !sermon.isEmpty { lines.append("\(tr("Sermon")): \(sermon)") }
+        if !scriptureReference.isEmpty { lines.append("\(tr("Scripture")): \(scriptureReference)") }
+        lines.append("\(tr("Male")): \(totalMale)  \(tr("Female")): \(totalFemale)  \(tr("Total")): \(total)")
         if !rounds.isEmpty {
-            lines.append("Rounds: \(rounds.count)")
+            lines.append("\(tr("Rounds")): \(rounds.count)")
         }
-        if !notes.isEmpty { lines.append("Notes: \(notes)") }
+        if !notes.isEmpty { lines.append("\(tr("Notes")): \(notes)") }
         if let sheet = offertory {
             lines.append("")
-            lines.append("Offertory:")
-            lines.append(contentsOf: sheet.summaryLines)
+            lines.append("\(tr("Offertory")):")
+            lines.append(contentsOf: sheet.shownSummaryLines)
         }
         return lines.joined(separator: "\n")
     }

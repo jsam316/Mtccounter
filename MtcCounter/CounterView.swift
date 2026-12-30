@@ -52,6 +52,7 @@ struct CounterView: View {
         .onAppear {
             #if DEBUG
             if ScreenshotMode.showDetails { showingDetails = true }
+            if ScreenshotMode.showSave { showingSaveConfirm = true }
             #endif
         }
         .sheet(isPresented: $showingDetails, onDismiss: {
@@ -60,18 +61,18 @@ struct CounterView: View {
         }) {
             ServiceDetailsView()
         }
-        .confirmationDialog("Save this service?", isPresented: $showingSaveConfirm, titleVisibility: .visible) {
-            Button("Save") { save() }
-            Button("Edit service details") {
+        .confirmationDialog(tr("Save this service?"), isPresented: $showingSaveConfirm, titleVisibility: .visible) {
+            Button(tr("Save")) { save() }
+            Button(tr("Edit service details")) {
                 // Let this dialog finish closing before the sheet opens.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showingDetails = true }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(tr("Cancel"), role: .cancel) {}
         } message: {
             Text(saveSummary)
         }
-        .alert("Saved", isPresented: Binding(get: { savedMessage != nil }, set: { if !$0 { savedMessage = nil } })) {
-            Button("OK", role: .cancel) {}
+        .alert(tr("Saved"), isPresented: Binding(get: { savedMessage != nil }, set: { if !$0 { savedMessage = nil } })) {
+            Button(tr("OK"), role: .cancel) {}
         } message: {
             Text(savedMessage ?? "")
         }
@@ -79,10 +80,10 @@ struct CounterView: View {
 
     /// What is about to be saved, shown before saving.
     private var saveSummary: String {
-        var lines = [appState.details.recap,
-                     "Total \(appState.grandTotal) (Male \(appState.grandMale), Female \(appState.grandFemale))"]
+        var lines = [appState.details.shownRecap,
+                     "\(tr("Total")) \(appState.grandTotal) (\(tr("Male")) \(appState.grandMale), \(tr("Female")) \(appState.grandFemale))"]
         if !appState.offertory.isEmpty {
-            lines.append("Offertory \(OffertoryMoney.plain(appState.offertory.totalMinor, appState.offertory.currencyInfo))")
+            lines.append("\(tr("Offertory")) \(OffertoryMoney.plain(appState.offertory.totalMinor, appState.offertory.currencyInfo))")
         }
         return lines.joined(separator: "\n")
     }
@@ -161,8 +162,8 @@ struct CounterView: View {
     private var countingArea: some View {
         VStack(spacing: size == .pad ? 16 : 12) {
             grandTotalCard
-            CounterRow(label: "Male", count: $appState.male, color: .blue, size: size)
-            CounterRow(label: "Female", count: $appState.female, color: .pink, size: size)
+            CounterRow(label: tr("Male"), count: $appState.male, color: .blue, size: size)
+            CounterRow(label: tr("Female"), count: $appState.female, color: .pink, size: size)
             actionButtons
         }
         .id(CounterView.countingArea)
@@ -173,9 +174,9 @@ struct CounterView: View {
     private var headerView: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("MTC Counter")
+                Text(tr("MTC Counter"))
                     .font(size == .pad ? .largeTitle.bold() : (large ? .title.bold() : .title2.bold()))
-                Text("MarThoma Church Attendance")
+                Text(tr("MarThoma Church Attendance"))
                     .font(large ? .subheadline : .caption)
                     .foregroundColor(.secondary)
             }
@@ -195,15 +196,15 @@ struct CounterView: View {
                     .font(.title3)
                     .foregroundColor(.indigo)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("SERVICE DETAILS")
+                    Text(tr("SERVICE DETAILS"))
                         .font(.caption2.weight(.semibold))
                         .foregroundColor(.secondary)
-                    Text(appState.details.recap)
+                    Text(appState.details.shownRecap)
                         .font(large ? .body.weight(.semibold) : .subheadline.weight(.semibold))
                         .foregroundColor(.primary)
                         .lineLimit(1)
                     if appState.details.parish.isEmpty && appState.details.celebrant.isEmpty {
-                        Text("Tap to add parish, celebrant and sermon")
+                        Text(tr("Tap to add parish, celebrant and sermon"))
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
@@ -222,13 +223,13 @@ struct CounterView: View {
         .buttonStyle(.plain)
         .disabled(locked)
         .opacity(locked ? 0.4 : 1)
-        .accessibilityLabel("Service details: \(appState.details.recap)")
-        .accessibilityHint("Opens the service details")
+        .accessibilityLabel("\(tr("Service details")): \(appState.details.shownRecap)")
+        .accessibilityHint(tr("Opens the service details"))
     }
 
     private var lockButton: some View {
         Button(action: toggleLock) {
-            Label(locked ? "Locked" : "Lock", systemImage: locked ? "lock.fill" : "lock.open")
+            Label(locked ? tr("Locked") : tr("Lock"), systemImage: locked ? "lock.fill" : "lock.open")
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
@@ -238,15 +239,15 @@ struct CounterView: View {
                 .overlay(Capsule().stroke(locked ? Color.orange.opacity(0.6) : Color.clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(locked ? "Counting locked" : "Lock counting")
-        .accessibilityHint(locked ? "Unlocks the rest of the app"
-                                  : "Only the counters and rounds will respond")
+        .accessibilityLabel(locked ? tr("Counting locked") : tr("Lock counting"))
+        .accessibilityHint(locked ? tr("Unlocks the rest of the app")
+                                  : tr("Only the counters and rounds will respond"))
     }
 
     private var grandTotalCard: some View {
         VStack(spacing: 4) {
             HStack {
-                Text("GRAND TOTAL")
+                Text(tr("GRAND TOTAL"))
                     .font(.caption2.weight(.semibold))
                     .foregroundColor(.secondary)
                 Spacer()
@@ -257,12 +258,12 @@ struct CounterView: View {
                 .foregroundColor(.indigo)
                 .contentTransition(.numericText())
                 .animation(.spring(response: 0.3), value: appState.grandTotal)
-            Text("Male \(appState.grandMale) · Female \(appState.grandFemale)"
-                 + (appState.rounds.isEmpty ? "" : " · \(appState.rounds.count) round(s)"))
+            Text("\(tr("Male")) \(appState.grandMale) · \(tr("Female")) \(appState.grandFemale)"
+                 + (appState.rounds.isEmpty ? "" : " · " + tr("{n} round(s)", ["n": appState.rounds.count])))
                 .font(large ? .subheadline : .caption)
                 .foregroundColor(.secondary)
             if locked {
-                Text("Only the counters and rounds respond now. Tap Locked to unlock.")
+                Text(tr("Only the counters and rounds respond now. Tap Locked to unlock."))
                     .font(.caption.weight(.semibold))
                     .foregroundColor(.orange)
                     .multilineTextAlignment(.center)
@@ -282,14 +283,14 @@ struct CounterView: View {
                 appState.addRound()
                 UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             }) {
-                Label("Add Round", systemImage: "plus.circle.fill")
+                Label(tr("Add Round"), systemImage: "plus.circle.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.indigo)
 
             Button(action: { showingSaveConfirm = true }) {
-                Label("Save Record", systemImage: "square.and.arrow.down.fill")
+                Label(tr("Save Record"), systemImage: "square.and.arrow.down.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
@@ -338,10 +339,10 @@ struct CounterRow: View {
                 Text(label)
                     .font(large ? .title2.weight(.semibold) : .headline)
                     .foregroundColor(color)
-                Text("Tap anywhere to add +1")
+                Text(tr("Tap anywhere to add +1"))
                     .font(large ? .footnote : .caption2)
                     .foregroundColor(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(AppLanguage.current == .malayalam ? 2 : 1) // longer in Malayalam
                     .minimumScaleFactor(0.8)
             }
 
@@ -358,7 +359,7 @@ struct CounterRow: View {
                     .foregroundColor(count > 0 ? color : Color(.systemGray4))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Subtract one \(label.lowercased())")
+            .accessibilityLabel(tr("Subtract one {label}", ["label": label.lowercased()]))
 
             Text("\(count)")
                 .font(.system(size: size.count, weight: .bold, design: .rounded))
@@ -384,7 +385,7 @@ struct CounterRow: View {
         .onTapGesture(perform: increment)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(label): \(count)")
-        .accessibilityHint("Tap to add one")
+        .accessibilityHint(tr("Tap to add one"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, increment)
     }
@@ -400,14 +401,14 @@ struct RoundsSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Rounds")
+                Text(tr("Rounds"))
                     .font(large ? .title3.weight(.semibold) : .headline)
                 Spacer()
-                Text("Total: \(appState.roundTotal)")
+                Text("\(tr("Total")): \(appState.roundTotal)")
                     .font(.subheadline.bold())
                     .foregroundColor(.indigo)
                 Button(action: { appState.clearRounds() }) {
-                    Text("Clear")
+                    Text(tr("Clear"))
                         .font(.subheadline)
                         .foregroundColor(.red)
                 }
@@ -418,11 +419,11 @@ struct RoundsSectionView: View {
 
             ForEach(Array(appState.rounds.enumerated()), id: \.element.id) { index, round in
                 HStack {
-                    Text("Round \(index + 1)")
+                    Text(tr("Round {n}", ["n": index + 1]))
                         .font(large ? .body : .subheadline)
                         .foregroundColor(.secondary)
                     Spacer()
-                    Text("\(round.male)M  \(round.female)F  = \(round.total)")
+                    Text(round.shownCounts)
                         .font(large ? .body.monospacedDigit() : .subheadline.monospacedDigit())
                     // Remove just this round (a miscount); works while locked.
                     Button(action: { appState.removeRound(id: round.id) }) {
@@ -430,7 +431,7 @@ struct RoundsSectionView: View {
                             .foregroundColor(Color(.systemGray3))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Remove round \(index + 1)")
+                    .accessibilityLabel(tr("Remove round {n}", ["n": index + 1]))
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, large ? 12 : 8)

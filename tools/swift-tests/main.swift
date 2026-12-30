@@ -418,5 +418,36 @@ let statsData = try! JSONEncoder().encode(statsReport)
 check(OffertoryStatsReport.decode(statsData) == statsReport, "the report survives the trip to the watch")
 check(OffertoryStatsReport.decode(Data("junk".utf8)) == nil && OffertoryStatsReport.decode(Data(count: OffertoryStatsReport.maxBytes + 1)) == nil, "junk and oversized data ignored")
 
+// MARK: App language: Malayalam on screen, the same data underneath
+
+var langRecord = AttendanceRecord(date: "November 10, 2026", isoDate: "2026-11-10", celebrant: "Rev. A", scriptureReference: "",
+                                  rounds: [], totalMale: 4, totalFemale: 5, notes: "", savedDate: day("2026-11-10"))
+langRecord.offertory = Offertory.empty(currency: "KWD")
+langRecord.offertory?.setUnits(3, .birthday, "5")
+var langDetails = ServiceDetails()
+langDetails.serviceDate = day("2026-11-10")
+let englishDate = langDetails.displayDate
+let englishPDF = langRecord.offertory!.report(parish: "St. Thomas", isoDate: "2026-11-10")
+let englishLines = langRecord.offertory!.shownSummaryLines
+
+check(AppLanguage.current == .english && tr("Male") == "Male", "English unless chosen")
+check(tr("Round {n}", ["n": 3]) == "Round 3", "values filled in, English")
+check(langRecord.shownDate == "November 10, 2026" && langDetails.shownRecap == langDetails.recap, "English dates as before")
+check(englishLines == langRecord.offertory!.summaryLines, "English offertory summary as before")
+
+AppLanguage.current = .malayalam
+check(tr("Male") == "പുരുഷൻ" && tr("Round {n}", ["n": 3]) == "റൗണ്ട് 3", "Malayalam text, values filled in")
+check(tr("Total") != tr("Total", context: "offertory"), "one English word, two translations")
+check(tr("Not translated {n}", ["n": 1]) == "Not translated 1", "untranslated text falls back to English")
+check(langRecord.shownDate.contains("നവംബർ") && langRecord.shownDate.contains("2026"), "Malayalam date: \(langRecord.shownDate)")
+check(langRecord.date == "November 10, 2026" && langDetails.displayDate == englishDate, "the date that is stored doesn't change")
+check(langRecord.offertory!.shownTitle(of: .birthday) == "ജന്മദിനം" && OffertoryColumn.birthday.title == "Birthday",
+      "column names: Malayalam on screen, English in CSV files")
+langRecord.offertory?.specialLabel = "Harvest"
+check(langRecord.offertory!.shownTitle(of: .special) == "Harvest", "a name typed by the user is kept")
+langRecord.offertory?.specialLabel = ""
+check(langRecord.offertory!.report(parish: "St. Thomas", isoDate: "2026-11-10") == englishPDF, "the offertory PDF stays in English")
+AppLanguage.current = .english
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

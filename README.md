@@ -50,6 +50,11 @@ See [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) for detailed instructions on:
 
 Switch between English and Malayalam by clicking the **ML/EN** button in the top right corner.
 
+In the iPhone app, choose the language in **Settings**. Its Malayalam comes
+from the web app's wording (`src/translations.js`) plus
+`tools/ios-translations.js`; after changing either, run
+`node tools/generate-swift-translations.js`.
+
 ## 💾 Data Storage
 
 All your data is stored locally in your browser using localStorage. Your records are private and never leave your device unless you choose to export them.

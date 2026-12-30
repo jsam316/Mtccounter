@@ -13,5 +13,7 @@ swiftc -o "$OUT" \
   MtcCounter/Models/Offertory.swift \
   MtcCounter/Models/OffertoryData.swift \
   MtcCounter/Models/ServiceDetails.swift \
+  MtcCounter/Models/Language.swift \
+  MtcCounter/Models/MalayalamData.swift \
   tools/swift-tests/main.swift
 "$OUT"

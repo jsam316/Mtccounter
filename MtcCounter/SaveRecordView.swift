@@ -19,14 +19,14 @@ struct ServiceDetailsView: View {
         if let e = details.lectionaryEntry {
             var parts: [String] = []
             if let o = e.occasion { parts.append(o) }
-            if let t = e.theme { parts.append(e.weekly ? "Weekly theme: \(t)" : t) }
+            if let t = e.theme { parts.append(e.weekly ? "\(tr("Weekly theme")): \(t)" : t) }
             var text = parts.joined(separator: " — ")
-            if let g = e.gospel { text += (text.isEmpty ? "" : " · ") + "Gospel: \(g)" }
+            if let g = e.gospel { text += (text.isEmpty ? "" : " · ") + "\(tr("Gospel")): \(g)" }
             return text.isEmpty ? nil : (text, false)
         }
         if !Lectionary.isYearLoaded(details.serviceDate) {
             let year = Calendar(identifier: .gregorian).component(.year, from: details.serviceDate)
-            return ("The \(year) lectionary hasn't been added yet — sermon themes won't fill in automatically.", true)
+            return (tr("The {year} lectionary hasn't been added yet — sermon themes won't fill in automatically.", ["year": year]), true)
         }
         return nil
     }
@@ -61,24 +61,24 @@ struct ServiceDetailsView: View {
         NavigationStack {
             Form {
                 // Service Details
-                Section("Service Details") {
-                    DatePicker("Date", selection: $appState.details.serviceDate, displayedComponents: .date)
+                Section(tr("Service Details")) {
+                    DatePicker(tr("Date"), selection: $appState.details.serviceDate, displayedComponents: .date)
                         .onChange(of: appState.details.serviceDate) { _ in appState.details.applyLectionary() }
 
-                    TextField("Service (optional) — e.g. Morning, Evening", text: $appState.details.service)
+                    TextField(tr("Service (optional) — e.g. Morning, Evening"), text: $appState.details.service)
 
                     // Parish Picker
                     if appState.parishes.isEmpty {
                         HStack {
-                            TextField("Parish", text: $appState.details.parish)
-                            Button("Manage") { showingManageParishes = true }
+                            TextField(tr("Parish"), text: $appState.details.parish)
+                            Button(tr("Manage")) { showingManageParishes = true }
                                 .font(.caption)
                                 .foregroundColor(.indigo)
                         }
                     } else {
                         HStack {
-                            Picker("Parish", selection: $appState.details.parish) {
-                                Text("None").tag("")
+                            Picker(tr("Parish"), selection: $appState.details.parish) {
+                                Text(tr("None")).tag("")
                                 ForEach(appState.parishes, id: \.self) { p in
                                     Text(p).tag(p)
                                 }
@@ -94,15 +94,15 @@ struct ServiceDetailsView: View {
                     // Celebrant Picker
                     if appState.celebrants.isEmpty {
                         HStack {
-                            TextField("Celebrant", text: $appState.details.celebrant)
-                            Button("Manage") { showingManageCelebrants = true }
+                            TextField(tr("Celebrant"), text: $appState.details.celebrant)
+                            Button(tr("Manage")) { showingManageCelebrants = true }
                                 .font(.caption)
                                 .foregroundColor(.indigo)
                         }
                     } else {
                         HStack {
-                            Picker("Celebrant", selection: $appState.details.celebrant) {
-                                Text("None").tag("")
+                            Picker(tr("Celebrant"), selection: $appState.details.celebrant) {
+                                Text(tr("None")).tag("")
                                 ForEach(appState.celebrants, id: \.self) { c in
                                     Text(c).tag(c)
                                 }
@@ -116,13 +116,13 @@ struct ServiceDetailsView: View {
                     }
 
                     // Co-Celebrants Toggle
-                    Toggle("Co-Celebrants", isOn: $appState.details.coCelebrantsEnabled)
+                    Toggle(tr("Co-Celebrants"), isOn: $appState.details.coCelebrantsEnabled)
                         .tint(.indigo)
                     if details.coCelebrantsEnabled {
                         if appState.celebrants.isEmpty {
                             HStack {
-                                TextField("Co-celebrant names (comma-separated)", text: $appState.details.coCelebrantsText)
-                                Button("Manage") { showingManageCelebrants = true }
+                                TextField(tr("Co-celebrant names (comma-separated)"), text: $appState.details.coCelebrantsText)
+                                Button(tr("Manage")) { showingManageCelebrants = true }
                                     .font(.caption)
                                     .foregroundColor(.indigo)
                             }
@@ -133,7 +133,7 @@ struct ServiceDetailsView: View {
                                 } label: {
                                     HStack {
                                         Text(details.selectedCoCelebrants.isEmpty
-                                             ? "Select Co-Celebrants"
+                                             ? tr("Select Co-Celebrants")
                                              : details.selectedCoCelebrants.sorted().joined(separator: ", "))
                                             .foregroundColor(details.selectedCoCelebrants.isEmpty ? Color.secondary : Color.primary)
                                             .multilineTextAlignment(.leading)
@@ -155,8 +155,8 @@ struct ServiceDetailsView: View {
                 }
 
                 // Sermon & Scripture
-                Section("Sermon & Scripture") {
-                    TextField("Sermon Title", text: $appState.details.sermon)
+                Section(tr("Sermon & Scripture")) {
+                    TextField(tr("Sermon Title"), text: $appState.details.sermon)
 
                     if let hint = lectionaryHint {
                         if hint.missing {
@@ -170,40 +170,40 @@ struct ServiceDetailsView: View {
                                     .foregroundColor(.indigo)
                                     .multilineTextAlignment(.leading)
                             }
-                            .accessibilityHint("Use as the sermon title and reading")
+                            .accessibilityHint(tr("Use as the sermon title and reading"))
                         }
                     }
 
-                    Picker("Book", selection: bookBinding) {
-                        Text("Select Book").tag("")
+                    Picker(tr("Book"), selection: bookBinding) {
+                        Text(tr("Select Book")).tag("")
                         ForEach(ScriptureData.bookNames, id: \.self) { book in
                             Text(book).tag(book)
                         }
                     }
 
                     if !details.scriptureBook.isEmpty {
-                        Stepper("Chapter: \(details.scriptureChapter)",
+                        Stepper("\(tr("Chapter")): \(details.scriptureChapter)",
                                 value: chapterBinding,
                                 in: 1...max(1, ScriptureData.chapters(for: details.scriptureBook)))
 
                         HStack {
-                            TextField("From verse", text: $appState.details.verseFrom)
+                            TextField(tr("From verse"), text: $appState.details.verseFrom)
                                 .keyboardType(.numberPad)
                             Text("–")
                                 .foregroundColor(.secondary)
-                            TextField("To verse", text: $appState.details.verseTo)
+                            TextField(tr("To verse"), text: $appState.details.verseTo)
                                 .keyboardType(.numberPad)
                         }
                     }
 
                     if !details.scriptureString.isEmpty {
-                        LabeledContent("Reference", value: details.scriptureString)
+                        LabeledContent(tr("Reference"), value: details.scriptureString)
                             .foregroundColor(.indigo)
                     }
                 }
 
                 // Notes
-                Section("Notes") {
+                Section(tr("Notes")) {
                     TextEditor(text: $appState.details.notes)
                         .frame(minHeight: 80)
                 }
@@ -211,19 +211,19 @@ struct ServiceDetailsView: View {
                 Section {
                     EmptyView()
                 } footer: {
-                    Text("These details are kept as you type. They are saved with the count and the offertory when you tap Save Record on the Counter tab.")
+                    Text(tr("These details are kept as you type. They are saved with the count and the offertory when you tap Save Record on the Counter tab."))
                 }
             }
-            .navigationTitle("Service Details")
+            .navigationTitle(tr("Service Details"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(tr("Done")) { dismiss() }
                         .fontWeight(.bold)
                 }
             }
             .sheet(isPresented: $showingManageCelebrants) {
-                ManageListView(title: "Manage Celebrants",
+                ManageListView(title: tr("Manage Celebrants"),
                                items: appState.celebrants,
                                onAdd: { appState.addCelebrant($0) },
                                onDelete: { appState.deleteCelebrant($0) })
@@ -233,7 +233,7 @@ struct ServiceDetailsView: View {
                                       selected: coCelebrantSelection)
             }
             .sheet(isPresented: $showingManageParishes) {
-                ManageListView(title: "Manage Parishes",
+                ManageListView(title: tr("Manage Parishes"),
                                items: appState.parishes,
                                onAdd: { appState.addParish($0) },
                                onDelete: { appState.deleteParish($0) })
@@ -271,11 +271,11 @@ struct CoCelebrantPickerView: View {
                     }
                 }
             }
-            .navigationTitle("Co-Celebrants")
+            .navigationTitle(tr("Co-Celebrants"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(tr("Done")) { dismiss() }
                         .fontWeight(.bold)
                 }
             }
@@ -299,8 +299,8 @@ struct ManageListView: View {
             List {
                 Section {
                     HStack {
-                        TextField("Add new…", text: $newItem)
-                        Button("Add") {
+                        TextField(tr("Add new…"), text: $newItem)
+                        Button(tr("Add")) {
                             onAdd(newItem)
                             newItem = ""
                         }
@@ -310,7 +310,7 @@ struct ManageListView: View {
                 }
 
                 if !items.isEmpty {
-                    Section("Saved") {
+                    Section(tr("Saved", context: "list")) {
                         ForEach(items, id: \.self) { item in
                             Text(item)
                         }
@@ -324,7 +324,7 @@ struct ManageListView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(tr("Done")) { dismiss() }
                         .fontWeight(.bold)
                 }
             }

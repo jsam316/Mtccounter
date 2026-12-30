@@ -87,8 +87,11 @@ struct ServiceDetails: Codable, Equatable {
     }
 
     /// One line for the Counter tab: "Tue, 10 Nov · Morning · St. Thomas · Rev. A".
-    var recap: String {
+    var recap: String { recap(locale: .current) }
+
+    func recap(locale: Locale) -> String {
         let f = DateFormatter()
+        f.locale = locale
         f.setLocalizedDateFormatFromTemplate("EEEdMMM")
         let parts = [f.string(from: serviceDate), service, parish, celebrant]
             .map { $0.trimmingCharacters(in: .whitespaces) }

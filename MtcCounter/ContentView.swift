@@ -29,39 +29,43 @@ struct ContentView: View {
         TabView(selection: selection) {
             CounterView()
                 .tabItem {
-                    Label("Counter", systemImage: "person.2.fill")
+                    Label(tr("Counter"), systemImage: "person.2.fill")
                 }
                 .tag(Tab.counter)
 
             OffertoryView()
                 .tabItem {
-                    Label("Offertory", systemImage: "banknote.fill")
+                    Label(tr("Offertory"), systemImage: "banknote.fill")
                 }
                 .tag(Tab.offertory)
 
             HistoryView()
                 .tabItem {
-                    Label("History", systemImage: "clock.fill")
+                    Label(tr("History"), systemImage: "clock.fill")
                 }
                 .tag(Tab.history)
 
             SettingsView()
                 .tabItem {
-                    Label("Settings", systemImage: "gear")
+                    Label(tr("Settings"), systemImage: "gear")
                 }
                 .tag(Tab.settings)
         }
         .accentColor(.indigo)
-        .alert("Offertory from Apple Watch",
+        // Redraw every screen when the language changes; the tab stays put.
+        .id(appState.language)
+        // Dates and the date picker follow the app's language too.
+        .environment(\.locale, appState.language.locale)
+        .alert(tr("Offertory from Apple Watch"),
                isPresented: Binding(get: { appState.incomingWatchOffertory != nil }, set: { _ in })) {
             if appState.offertory.isSigned {
-                Button("OK", role: .cancel) { appState.ignoreWatchOffertory() }
+                Button(tr("OK"), role: .cancel) { appState.ignoreWatchOffertory() }
             } else {
-                Button("Use it") {
+                Button(tr("Use it")) {
                     appState.acceptWatchOffertory()
                     tab = .offertory
                 }
-                Button("Ignore", role: .cancel) { appState.ignoreWatchOffertory() }
+                Button(tr("Ignore"), role: .cancel) { appState.ignoreWatchOffertory() }
             }
         } message: {
             Text(watchMessage)
@@ -71,14 +75,14 @@ struct ContentView: View {
     /// What arrived from the Watch and what using it will do.
     private var watchMessage: String {
         guard let sheet = appState.incomingWatchOffertory else { return "" }
-        var text = "Counted on the watch: \(OffertoryMoney.plain(sheet.totalMinor, sheet.currencyInfo))."
-        if sheet.isSigned { text += " Signed on the watch." }
+        var text = tr("Counted on the watch: {amount}.", ["amount": OffertoryMoney.plain(sheet.totalMinor, sheet.currencyInfo)])
+        if sheet.isSigned { text += " " + tr("Signed on the watch.") }
         if appState.offertory.isSigned {
-            text += "\n\nThis phone's sheet is signed, so it can't be changed. Clear its signatures, then send again from the watch."
+            text += "\n\n" + tr("This phone's sheet is signed, so it can't be changed. Clear its signatures, then send again from the watch.")
         } else if appState.offertory.isEmpty {
-            text += "\n\nUse it to fill this phone's Offertory sheet."
+            text += "\n\n" + tr("Use it to fill this phone's Offertory sheet.")
         } else {
-            text += "\n\nUsing it replaces the counts on this phone's Offertory sheet."
+            text += "\n\n" + tr("Using it replaces the counts on this phone's Offertory sheet.")
         }
         return text
     }
