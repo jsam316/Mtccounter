@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 
 export const SWIFT_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'MtcCounter', 'Models', 'MalayalamData.swift');
 
-const str = v => '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+const str = v => '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n') + '"';
 
 export function renderSwiftTranslations(texts) {
   return [

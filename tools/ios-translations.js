@@ -62,7 +62,7 @@ export const FROM_WEB = {
   'Family Day': 'offertoryFamilyDay',
   'Upakoshanam': 'offertoryUpakoshanam',
   'Total|offertory': 'offertoryTotal',
-  'Note / coin': 'offertoryDenomination',
+  'Note / coin': ml => ml.offertoryDenomination.replace('/', '/\n'), // two lines: the column is narrow
   'Unit': 'offertoryUnit',
   'Amount in words': 'offertoryInWords',
   'Signatures': 'offertorySignatures',
@@ -161,7 +161,7 @@ export const IPHONE_ONLY = {
     'നിങ്ങൾ എണ്ണിയ ചില നോട്ടുകളോ നാണയങ്ങളോ പുതിയ കറൻസിയിൽ ഇല്ല. അവയുടെ എണ്ണം നീക്കം ചെയ്യും.',
 
   // History
-  'Search by date, celebrant, parish…': 'തീയതി, കാര്യസ്ഥൻ, ഇടവക എന്നിവ തിരയുക…',
+  'Search by date, celebrant, parish…': 'തീയതി, കാര്യസ്ഥൻ, ഇടവക…',
   'Select a record': 'ഒരു റെക്കോർഡ് തിരഞ്ഞെടുക്കുക',
   'Choose a record from the sidebar to view details.': 'വിവരങ്ങൾ കാണാൻ വശത്തെ പട്ടികയിൽ നിന്ന് ഒരു റെക്കോർഡ് തിരഞ്ഞെടുക്കുക.',
   'Save your first attendance record from the Counter tab.': 'കൗണ്ടർ ടാബിൽ നിന്ന് നിങ്ങളുടെ ആദ്യ ഹാജർ റെക്കോർഡ് സേവ് ചെയ്യുക.',

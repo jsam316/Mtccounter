@@ -67,8 +67,9 @@ while IFS='|' read -r UDID NAME; do
   xcrun simctl status_bar "$UDID" override --time 9:41 2>/dev/null || true
   xcrun simctl install "$UDID" "$APP"
   while IFS='|' read -r SHOT ARGS; do
-    # Malayalam (longer labels) on the narrowest and widest models only, to save time.
-    if [[ "$SHOT" == ml-* && ! "$NAME" =~ ^(iPhone|iPad\ mini|iPad\ Pro\ 13) ]]; then continue; fi
+    # Malayalam (longer labels) on the narrowest and widest models only, to save time;
+    # the counter on all, to see that every tab fits.
+    if [[ "$SHOT" == ml-* && "$SHOT" != ml-counter && ! "$NAME" =~ ^(iPhone|iPad\ mini|iPad\ Pro\ 13) ]]; then continue; fi
     if [ "$TURNED" = 0 ] && [[ "$SHOT" == *landscape* ]]; then
       # Device > Rotate Left (Command-Left Arrow) in the Simulator app.
       osascript -e 'tell application "Simulator" to activate' \

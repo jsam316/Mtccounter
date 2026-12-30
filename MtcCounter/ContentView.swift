@@ -2,7 +2,9 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var tab = ContentView.firstTab
+    @State private var width: CGFloat = 0
 
     private static var firstTab: Tab {
         #if DEBUG
@@ -23,6 +25,12 @@ struct ContentView: View {
     /// hidden then, on the Counter tab).
     private var selection: Binding<Tab> {
         Binding(get: { tab }, set: { if !appState.countingLocked { tab = $0 } })
+    }
+
+    /// The Malayalam tab names are too wide for the tab bar at the top of a
+    /// narrow iPad, which then hides Settings behind an arrow: show its icon.
+    private var settingsTabIsIcon: Bool {
+        appState.language == .malayalam && horizontalSizeClass == .regular && width < 900
     }
 
     var body: some View {
@@ -47,11 +55,20 @@ struct ContentView: View {
 
             SettingsView()
                 .tabItem {
-                    Label(tr("Settings"), systemImage: "gear")
+                    if settingsTabIsIcon {
+                        Image(systemName: "gear").accessibilityLabel(tr("Settings"))
+                    } else {
+                        Label(tr("Settings"), systemImage: "gear")
+                    }
                 }
                 .tag(Tab.settings)
         }
         .accentColor(.indigo)
+        .background(GeometryReader { geo in
+            Color.clear
+                .onAppear { width = geo.size.width }
+                .onChange(of: geo.size.width) { width = $0 }
+        })
         // Redraw every screen when the language changes; the tab stays put.
         .id(appState.language)
         // Dates and the date picker follow the app's language too.
