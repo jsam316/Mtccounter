@@ -26,9 +26,19 @@ export function takeSnapshot() {
   return snap;
 }
 
-/** Write a snapshot back exactly as it was. */
+/** True when a stored offertory sheet was signed by both people (see offertory.js). */
+function isLockedSheet(json) {
+  try { return JSON.parse(json)?.locked === true; } catch { return false; }
+}
+
+/**
+ * Write a snapshot back exactly as it was. The one exception: a sheet both
+ * people signed after the snapshot was taken is kept, not rolled back.
+ */
 export function restoreSnapshot(snap) {
+  const keepSheet = isLockedSheet(localStorage.getItem(KEYS.offertory)) && !isLockedSheet(snap[KEYS.offertory]);
   for (const k of UNDO_KEYS) {
+    if (k === KEYS.offertory && keepSheet) continue;
     if (snap[k] === null || snap[k] === undefined) localStorage.removeItem(k);
     else localStorage.setItem(k, snap[k]);
   }

@@ -208,7 +208,7 @@ class AppState: ObservableObject {
     /// Switch the sheet's currency and remember the choice. Counts carry over
     /// only for notes and coins the new currency also has.
     func setOffertoryCurrency(_ code: String) {
-        guard OffertoryCurrency.find(code) != nil, code != offertory.currency else { return }
+        guard OffertoryCurrency.find(code) != nil, code != offertory.currency, !offertory.isReadOnly else { return }
         offertory = offertory.changingCurrency(to: code)
         defaults.set(code, forKey: "mtc_currency")
     }

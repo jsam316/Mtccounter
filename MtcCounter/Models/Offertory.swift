@@ -161,7 +161,10 @@ struct Offertory: Codable, Equatable {
     var specialLabel: String
     /// column → note or coin → units counted. Only counts above zero are kept.
     var counts: [String: [String: Int]]
-    var signatures: [OffertorySignature]
+    var signatures: [OffertorySignature] { didSet { lockWhenSigned() } }
+    /// Set once both people have signed, and never unset: a signature can be
+    /// redone, but the offertory can only be replaced by a new sheet.
+    private(set) var locked = false
 
     static func empty(currency: String = OffertoryCurrency.fallback.code, venue: String = "") -> Offertory {
         Offertory(currency: currency, venue: venue, specialLabel: "", counts: [:], signatures: [])
@@ -182,7 +185,7 @@ struct Offertory: Codable, Equatable {
     // MARK: Codable (the web app's JSON)
 
     enum CodingKeys: String, CodingKey {
-        case currency, venue, specialLabel, counts, signatures, totalMinor, total
+        case currency, venue, specialLabel, counts, signatures, locked, totalMinor, total
     }
 
     /// Lenient: a backup can be edited by hand, so nothing in it is trusted.
@@ -194,6 +197,7 @@ struct Offertory: Codable, Equatable {
         let raw = (try? c.decode([String: [String: LenientInt]].self, forKey: .counts)) ?? [:]
         counts = raw.mapValues { $0.mapValues { $0.value } }
         signatures = (try? c.decode([OffertorySignature].self, forKey: .signatures)) ?? []
+        locked = (try? c.decode(Bool.self, forKey: .locked)) ?? false
         normalize()
     }
 
@@ -206,6 +210,7 @@ struct Offertory: Codable, Equatable {
         for col in OffertoryColumn.allCases { all[col.rawValue] = counts[col.rawValue] ?? [:] }
         try c.encode(all, forKey: .counts)
         try c.encode(signatures, forKey: .signatures)
+        try c.encode(locked, forKey: .locked)
         // Totals are written for the web app's benefit; they are always
         // worked out again from the counts when read.
         let total = totalMinor
@@ -232,6 +237,12 @@ struct Offertory: Codable, Equatable {
         var sigs = Array(signatures.prefix(2))
         while sigs.count < 2 { sigs.append(OffertorySignature()) }
         signatures = sigs
+        if isEmpty { locked = false }
+        lockWhenSigned()
+    }
+
+    private mutating func lockWhenSigned() {
+        if !isEmpty && !signatures.isEmpty && signatures.allSatisfy({ $0.isSigned }) { locked = true }
     }
 
     // MARK: Counting
@@ -241,16 +252,17 @@ struct Offertory: Codable, Equatable {
     }
 
     mutating func setUnits(_ units: Int, _ column: OffertoryColumn, _ label: String) {
-        guard currencyInfo.denominations.contains(label) else { return }
+        guard !isReadOnly, currencyInfo.denominations.contains(label) else { return }
         var row = counts[column.rawValue] ?? [:]
         if units > 0 { row[label] = min(units, Offertory.maxUnits) } else { row[label] = nil }
         counts[column.rawValue] = row.isEmpty ? nil : row
     }
 
     /// The same sheet in another currency. Counts carry over only for notes
-    /// and coins the new currency also has.
+    /// and coins the new currency also has. A signed sheet stays as it is.
     func changingCurrency(to code: String) -> Offertory {
-        Offertory(currency: code, venue: venue, specialLabel: specialLabel, counts: counts, signatures: signatures)
+        guard !isReadOnly else { return self }
+        return Offertory(currency: code, venue: venue, specialLabel: specialLabel, counts: counts, signatures: signatures)
     }
 
     /// True when changing to `code` would drop some counts.
@@ -262,6 +274,8 @@ struct Offertory: Codable, Equatable {
 
     var isEmpty: Bool { counts.isEmpty }
     var isSigned: Bool { signatures.contains { $0.isSigned } }
+    /// One signature locks the sheet until it is cleared; both lock it for good.
+    var isReadOnly: Bool { locked || isSigned }
 
     func total(of column: OffertoryColumn) -> Int {
         let info = currencyInfo
@@ -398,9 +412,11 @@ extension Offertory {
     /// (the Watch), keeping this sheet's venue and special column name. Nil
     /// when this sheet is signed: a signed sheet is never changed.
     func adopting(_ other: Offertory) -> Offertory? {
-        guard !isSigned else { return nil }
-        return Offertory(currency: other.currency, venue: venue, specialLabel: specialLabel,
-                         counts: other.counts, signatures: other.signatures)
+        guard !isReadOnly else { return nil }
+        var sheet = Offertory(currency: other.currency, venue: venue, specialLabel: specialLabel,
+                              counts: other.counts, signatures: other.signatures)
+        sheet.locked = other.locked
+        return sheet
     }
 }
 
