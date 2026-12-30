@@ -83,7 +83,7 @@ struct SettingsView: View {
                 // MARK: About
                 Section(tr("About")) {
                     LabeledContent(tr("App"), value: tr("MTC Counter"))
-                    LabeledContent(tr("Version"), value: "2.0")
+                    LabeledContent(tr("Version"), value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
                     LabeledContent(tr("Platform"), value: "iOS + watchOS + Web")
                     Text(tr("MarThoma Church attendance tracking app for counting service attendees."))
                         .font(.caption)
@@ -191,11 +191,11 @@ struct SettingsView: View {
             ctx.beginPage()
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: UIFont.boldSystemFont(ofSize: 18),
-                .foregroundColor: UIColor.label
+                .foregroundColor: UIColor.black
             ]
             let subAttrs: [NSAttributedString.Key: Any] = [
                 .font: UIFont.systemFont(ofSize: 12),
-                .foregroundColor: UIColor.secondaryLabel
+                .foregroundColor: UIColor.darkGray
             ]
             var y: CGFloat = 40
             let left: CGFloat = 40

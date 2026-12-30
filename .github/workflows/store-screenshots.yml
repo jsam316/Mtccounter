@@ -1,0 +1,32 @@
+name: App Store screenshots
+
+# Full-size screenshots for the App Store listing (tools/store-screenshots.sh).
+# Runs when the script changes on a working branch, and on request.
+
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'tools/store-screenshots.sh'
+      - '.github/workflows/store-screenshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take screenshots
+        run: bash tools/store-screenshots.sh
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots
+          path: build/store
+          if-no-files-found: warn
+          retention-days: 30

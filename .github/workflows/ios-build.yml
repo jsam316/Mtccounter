@@ -55,6 +55,27 @@ jobs:
           test "$(plutil -extract WKCompanionAppBundleIdentifier raw "$WATCH/Info.plist")" = "$phone"
           test "$(plutil -extract WKApplication raw "$WATCH/Info.plist")" = true
 
+      - name: Archive for devices, as for the App Store (unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild archive -quiet \
+            -project MtcCounter.xcodeproj -scheme MtcCounter -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/MtcCounter.xcarchive \
+            CODE_SIGNING_ALLOWED=NO
+          APP=build/MtcCounter.xcarchive/Products/Applications/MtcCounter.app
+          WATCH="$APP/Watch/MtcCounterWatch Watch App.app"
+          for a in "$APP" "$WATCH"; do
+            plutil -lint "$a/PrivacyInfo.xcprivacy"
+            test "$(plutil -extract CFBundleDisplayName raw "$a/Info.plist")" = "MTC Counter"
+            test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$a/Info.plist")" = false
+            if grep -qa mtcScreenshot "$a/$(plutil -extract CFBundleExecutable raw "$a/Info.plist")"; then
+              echo "::error::Screenshot mode is in the release build"; exit 1; fi
+          done
+          # Apple refuses an icon with transparency.
+          for i in MtcCounter "MtcCounterWatch Watch App"; do
+            test "$(sips -g hasAlpha "$i/Assets.xcassets/AppIcon.appiconset/AppIcon.png" | awk '/hasAlpha/ {print $2}')" = no
+          done
+
       - name: Build Watch app
         run: |
           set -o pipefail
