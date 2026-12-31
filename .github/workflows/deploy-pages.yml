@@ -57,7 +57,7 @@ jobs:
           mkdir -p _site
           tar --exclude='./.git' --exclude='./.github' --exclude='./_site' \
               --exclude='./MtcCounter' --exclude='./MtcCounter.xcodeproj' \
-              --exclude='./MtcCounterWatch Watch App' --exclude='./ci' \
+              --exclude='./MtcCounterWatch Watch App' --exclude='./ci' --exclude='./android' \
               --exclude='./tests' --exclude='./package.json' \
               --exclude='*.md' --exclude='./deploy.sh' --exclude='./deploy.bat' \
               -cf - . | tar -xf - -C _site
