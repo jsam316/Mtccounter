@@ -48,7 +48,7 @@ extension AttendanceRecord {
     /// The record's date in the app's language. The stored date is untouched.
     var shownDate: String {
         guard AppLanguage.current == .malayalam, let iso = resolvedISODate,
-              let day = Lectionary.date(fromISO: iso) else { return date }
+              let day = ISODay.date(from: iso) else { return date }
         let f = DateFormatter()
         f.locale = AppLanguage.current.locale
         f.dateStyle = .long

@@ -6,44 +6,12 @@ var passed = 0
 func check(_ ok: Bool, _ name: String, file: String = #file, line: Int = #line) {
     if ok { passed += 1 } else { failures += 1; print("FAIL [line \(line)]: \(name)") }
 }
-func day(_ iso: String) -> Date { Lectionary.date(fromISO: iso)! }
+func day(_ iso: String) -> Date { ISODay.date(from: iso)! }
 
-// MARK: Lectionary (same rules as src/lectionary.js)
+// MARK: ISO days
 
-check(Lectionary.entry(for: day("2026-01-18"))?.theme == "Trusting in a Caring God", "Sunday theme")
-check(Lectionary.entry(for: day("2026-01-18"))?.gospel == "Matthew 6:19-34", "Sunday Gospel")
-let friday = Lectionary.entry(for: day("2026-01-16"))
-check(friday?.theme == "Trusting in a Caring God" && friday?.weekly == true, "Friday takes the coming Sunday's theme")
-check(friday?.gospel == nil, "Friday does not take the Sunday readings")
-check(Lectionary.entry(for: day("2026-01-13"))?.theme == LectionaryData.entries["2026-01-11"]?.theme, "Tuesday takes the past Sunday's theme")
-check(Lectionary.entry(for: day("2026-04-03"))?.theme == "Cross: The Celebration of Life", "Good Friday keeps its own theme")
-let stThomas = Lectionary.entry(for: day("2026-07-03"))
-check(stThomas?.occasion?.contains("Thomas") == true && stThomas?.theme == LectionaryData.entries["2026-07-05"]?.theme, "Friday occasion + week theme")
-check(Lectionary.entry(for: day("2026-01-07")) == nil, "ordinary Wednesday has no entry")
-check(Lectionary.isYearLoaded(day("2026-10-04")), "2026 is loaded")
-check(Lectionary.isYearLoaded(day("2027-01-03")) == Lectionary.loadedYears.contains("2027"), "missing-year check")
-check(Lectionary.isoString(day("2026-03-01")) == "2026-03-01", "ISO round-trip")
-
-// Every Gospel parses, is a Gospel book, and its chapter exists.
-for (date, e) in LectionaryData.entries {
-    guard let g = e.gospel else { continue }
-    let ref = ScriptureRef.parse(g)
-    check(ref != nil, "\(date): \(g) parses")
-    if let ref {
-        check(["Matthew", "Mark", "Luke", "John"].contains(ref.book), "\(date): Gospel book")
-        check((ref.chapter ?? 0) >= 1 && (ref.chapter ?? 99) <= ScriptureData.chapters(for: ref.book), "\(date): chapter exists")
-        check((ref.verseFrom ?? 0) >= 1 && (ref.verseTo ?? 0) >= (ref.verseFrom ?? 0), "\(date): verse range")
-    }
-}
-
-// MARK: Scripture references
-
-check(ScriptureRef.parse("Luke 9:1-6") == ScriptureRef(book: "Luke", chapter: 9, verseFrom: 1, verseTo: 6), "Luke 9:1-6")
-check(ScriptureRef.parse("1 John 3:1") == ScriptureRef(book: "1 John", chapter: 3, verseFrom: 1, verseTo: 1), "1 John 3:1 (not John)")
-check(ScriptureRef.parse("Psalms 23") == ScriptureRef(book: "Psalms", chapter: 23, verseFrom: nil, verseTo: nil), "chapter only")
-check(ScriptureRef.parse("Song of Solomon") == ScriptureRef(book: "Song of Solomon", chapter: nil, verseFrom: nil, verseTo: nil), "book only")
-check(ScriptureRef.parse("St. Luke 9:1-6") == nil, "unknown book name")
-check(ScriptureRef.parse("") == nil, "empty")
+check(ISODay.string(day("2026-03-01")) == "2026-03-01", "ISO round-trip")
+check(ISODay.date(from: "March 1, 2026") == nil, "not an ISO day")
 
 // MARK: Backup (web app format)
 
@@ -297,22 +265,8 @@ check(stNone.services == 0 && stNone.total == 0 && stNone.average == 0, "no serv
 
 var sd = ServiceDetails()
 sd.serviceDate = day("2026-01-18")
-sd.applyLectionary()
-check(sd.sermon == "Trusting in a Caring God" && sd.scriptureString == "Matthew 6:19-34", "lectionary fills the theme and Gospel")
+check(sd.sermon == "" && sd.scriptureString == "", "choosing a date fills in no sermon or reading")
 check(sd.isoDate == "2026-01-18", "service date as ISO")
-sd.serviceDate = day("2026-01-07")
-sd.applyLectionary()
-check(sd.sermon == "" && sd.scriptureString == "", "its own suggestion is removed on a day without an entry")
-sd.sermon = "My own title"
-sd.serviceDate = day("2026-01-18")
-sd.applyLectionary()
-check(sd.sermon == "My own title" && sd.scriptureString == "Matthew 6:19-34", "a typed title is kept; the empty reading is filled")
-sd.applyLectionary(force: true)
-check(sd.sermon == "Trusting in a Caring God", "tapping the hint replaces the title")
-var fri = ServiceDetails()
-fri.serviceDate = day("2026-01-16")
-fri.applyLectionary()
-check(fri.sermon == "Trusting in a Caring God" && fri.scriptureString == "", "Friday: the week's theme, no reading")
 
 var sc = ServiceDetails()
 check(sc.scriptureString == "", "no book, no reference")
@@ -343,10 +297,9 @@ var done = rc
 done.celebrant = "Rev. A"
 done.sermon = "S"
 done.notes = "n"
-done.lastThemeFill = "S"
 let nextDetails = done.nextService(on: day("2026-11-17"))
 check(nextDetails.parish == "St. Thomas" && nextDetails.celebrant == "Rev. A", "next service keeps the parish and celebrant")
-check(nextDetails.sermon == "" && nextDetails.service == "" && nextDetails.notes == "" && nextDetails.lastThemeFill == nil
+check(nextDetails.sermon == "" && nextDetails.service == "" && nextDetails.notes == ""
       && nextDetails.isoDate == "2026-11-17", "next service starts otherwise empty on the new date")
 check((try? JSONDecoder().decode(ServiceDetails.self, from: try! JSONEncoder().encode(done))) == done, "details save and load")
 let lenientDetails = try? JSONDecoder().decode(ServiceDetails.self, from: "{\"service\":5,\"scriptureChapter\":-3,\"parish\":\"P\"}".data(using: .utf8)!)

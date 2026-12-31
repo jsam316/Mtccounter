@@ -217,6 +217,5 @@ if __name__ == "__main__":
 
     # watchOS (single 1024x1024 per size slot, share light icon)
     save_icon(light, f"{watch_dir}/AppIcon.png")
-    save_icon(dark,  f"{watch_dir}/AppIcon-dark.png")
 
     print("Done.")

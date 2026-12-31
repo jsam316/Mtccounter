@@ -23,16 +23,11 @@ struct ServiceDetails: Codable, Equatable {
     var verseTo: String = ""
     var notes: String = ""
 
-    // What the lectionary last filled in, so a date change can replace its
-    // own suggestion but never something typed or picked by hand.
-    var lastThemeFill: String?
-    var lastScriptureFill: String?
-
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case serviceDate, service, parish, celebrant, coCelebrantsEnabled, coCelebrantsText, selectedCoCelebrants
-        case sermon, scriptureBook, scriptureChapter, verseFrom, verseTo, notes, lastThemeFill, lastScriptureFill
+        case sermon, scriptureBook, scriptureChapter, verseFrom, verseTo, notes
     }
 
     /// Lenient: a missing or damaged field falls back to its default.
@@ -52,14 +47,12 @@ struct ServiceDetails: Codable, Equatable {
         verseFrom = text(.verseFrom)
         verseTo = text(.verseTo)
         notes = text(.notes)
-        lastThemeFill = try? c.decode(String.self, forKey: .lastThemeFill)
-        lastScriptureFill = try? c.decode(String.self, forKey: .lastScriptureFill)
     }
 
     // MARK: Derived values
 
     /// "2026-11-10"
-    var isoDate: String { Lectionary.isoString(serviceDate) }
+    var isoDate: String { ISODay.string(serviceDate) }
 
     /// "November 10, 2026" in the phone's language (how records show their date).
     var displayDate: String {
@@ -103,46 +96,6 @@ struct ServiceDetails: Codable, Equatable {
     var isBlank: Bool {
         service.isEmpty && parish.isEmpty && celebrant.isEmpty && sermon.isEmpty && scriptureBook.isEmpty
             && notes.isEmpty && coCelebrantsText.isEmpty && selectedCoCelebrants.isEmpty
-    }
-
-    // MARK: Lectionary
-
-    var lectionaryEntry: LectionaryEntry? { Lectionary.entry(for: serviceDate) }
-
-    mutating func setScripture(_ ref: ScriptureRef?) {
-        scriptureBook = ref?.book ?? ""
-        scriptureChapter = ref?.chapter ?? 1
-        verseFrom = ref?.verseFrom.map { String($0) } ?? ""
-        verseTo = ref?.verseTo.map { String($0) } ?? ""
-    }
-
-    /// Fill the sermon title and reading from the lectionary when they are
-    /// empty or still hold an earlier suggestion; `force` applies them
-    /// regardless (tapping the hint).
-    mutating func applyLectionary(force: Bool = false) {
-        let entry = lectionaryEntry
-        let themeIsOurs = lastThemeFill != nil && sermon == lastThemeFill
-        if let theme = entry?.theme {
-            if force || sermon.trimmingCharacters(in: .whitespaces).isEmpty || themeIsOurs {
-                sermon = theme
-                lastThemeFill = theme
-            }
-        } else if themeIsOurs {
-            sermon = ""
-            lastThemeFill = nil
-        }
-
-        // Readings only from the day's own entry (not weekly Friday/Tuesday).
-        let scriptureIsOurs = lastScriptureFill != nil && scriptureString == lastScriptureFill
-        if let gospel = entry?.gospel, let ref = ScriptureRef.parse(gospel) {
-            if force || scriptureBook.isEmpty || scriptureIsOurs {
-                setScripture(ref)
-                lastScriptureFill = scriptureString
-            }
-        } else if scriptureIsOurs {
-            setScripture(nil)
-            lastScriptureFill = nil
-        }
     }
 
     // MARK: Next service

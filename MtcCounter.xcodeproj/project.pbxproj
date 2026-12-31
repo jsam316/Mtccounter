@@ -17,8 +17,7 @@
 		B00000000000000000000007 /* AttendanceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000007 /* AttendanceRecord.swift */; };
 		B00000000000000000000008 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000008 /* AppState.swift */; };
 		B00000000000000000000011 /* ScriptureData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000013 /* ScriptureData.swift */; };
-		B00000000000000000000012 /* Lectionary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000014 /* Lectionary.swift */; };
-		B00000000000000000000013 /* LectionaryData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000015 /* LectionaryData.swift */; };
+		B00000000000000000000012 /* ISODay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000014 /* ISODay.swift */; };
 		B00000000000000000000014 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000016 /* Backup.swift */; };
 		B00000000000000000000030 /* Statistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000030 /* Statistics.swift */; };
 		B00000000000000000000015 /* Offertory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000017 /* Offertory.swift */; };
@@ -85,8 +84,7 @@
 		A00000000000000000000007 /* AttendanceRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendanceRecord.swift; sourceTree = "<group>"; };
 		A00000000000000000000008 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		A00000000000000000000013 /* ScriptureData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptureData.swift; sourceTree = "<group>"; };
-		A00000000000000000000014 /* Lectionary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lectionary.swift; sourceTree = "<group>"; };
-		A00000000000000000000015 /* LectionaryData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LectionaryData.swift; sourceTree = "<group>"; };
+		A00000000000000000000014 /* ISODay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISODay.swift; sourceTree = "<group>"; };
 		A00000000000000000000016 /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		A00000000000000000000030 /* Statistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Statistics.swift; sourceTree = "<group>"; };
 		A00000000000000000000017 /* Offertory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Offertory.swift; sourceTree = "<group>"; };
@@ -180,8 +178,7 @@
 				A00000000000000000000007 /* AttendanceRecord.swift */,
 				A00000000000000000000008 /* AppState.swift */,
 				A00000000000000000000013 /* ScriptureData.swift */,
-				A00000000000000000000014 /* Lectionary.swift */,
-				A00000000000000000000015 /* LectionaryData.swift */,
+				A00000000000000000000014 /* ISODay.swift */,
 				A00000000000000000000016 /* Backup.swift */,
 				A00000000000000000000030 /* Statistics.swift */,
 				A00000000000000000000017 /* Offertory.swift */,
@@ -323,8 +320,7 @@
 				B00000000000000000000007 /* AttendanceRecord.swift in Sources */,
 				B00000000000000000000008 /* AppState.swift in Sources */,
 				B00000000000000000000011 /* ScriptureData.swift in Sources */,
-				B00000000000000000000012 /* Lectionary.swift in Sources */,
-				B00000000000000000000013 /* LectionaryData.swift in Sources */,
+				B00000000000000000000012 /* ISODay.swift in Sources */,
 				B00000000000000000000014 /* Backup.swift in Sources */,
 				B00000000000000000000030 /* Statistics.swift in Sources */,
 				B00000000000000000000015 /* Offertory.swift in Sources */,

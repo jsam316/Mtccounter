@@ -7,8 +7,7 @@ OUT="$(mktemp -d)/swift-tests"
 swiftc -o "$OUT" \
   MtcCounter/Models/AttendanceRecord.swift \
   MtcCounter/Models/ScriptureData.swift \
-  MtcCounter/Models/Lectionary.swift \
-  MtcCounter/Models/LectionaryData.swift \
+  MtcCounter/Models/ISODay.swift \
   MtcCounter/Models/Backup.swift \
   MtcCounter/Models/Offertory.swift \
   MtcCounter/Models/OffertoryData.swift \

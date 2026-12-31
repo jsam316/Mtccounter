@@ -13,26 +13,8 @@ struct ServiceDetailsView: View {
 
     private var details: ServiceDetails { appState.details }
 
-    /// One-line lectionary suggestion for the chosen date, or a notice when
-    /// that year's lectionary hasn't been added yet.
-    private var lectionaryHint: (text: String, missing: Bool)? {
-        if let e = details.lectionaryEntry {
-            var parts: [String] = []
-            if let o = e.occasion { parts.append(o) }
-            if let t = e.theme { parts.append(e.weekly ? "\(tr("Weekly theme")): \(t)" : t) }
-            var text = parts.joined(separator: " — ")
-            if let g = e.gospel { text += (text.isEmpty ? "" : " · ") + "\(tr("Gospel")): \(g)" }
-            return text.isEmpty ? nil : (text, false)
-        }
-        if !Lectionary.isYearLoaded(details.serviceDate) {
-            let year = Calendar(identifier: .gregorian).component(.year, from: details.serviceDate)
-            return (tr("The {year} lectionary hasn't been added yet — sermon themes won't fill in automatically.", ["year": year]), true)
-        }
-        return nil
-    }
-
-    // Picker/Stepper bindings that reset the dependent fields only when the
-    // user changes them (not when the lectionary sets a whole reference).
+    // Picker/Stepper bindings that reset the dependent fields when the
+    // user changes them.
     private var bookBinding: Binding<String> {
         Binding(get: { appState.details.scriptureBook }, set: { newBook in
             var d = appState.details
@@ -63,7 +45,6 @@ struct ServiceDetailsView: View {
                 // Service Details
                 Section(tr("Service Details")) {
                     DatePicker(tr("Date"), selection: $appState.details.serviceDate, displayedComponents: .date)
-                        .onChange(of: appState.details.serviceDate) { _ in appState.details.applyLectionary() }
 
                     TextField(tr("Service (optional) — e.g. Morning, Evening"), text: $appState.details.service)
 
@@ -157,22 +138,6 @@ struct ServiceDetailsView: View {
                 // Sermon & Scripture
                 Section(tr("Sermon & Scripture")) {
                     TextField(tr("Sermon Title"), text: $appState.details.sermon)
-
-                    if let hint = lectionaryHint {
-                        if hint.missing {
-                            Label(hint.text, systemImage: "exclamationmark.circle")
-                                .font(.footnote)
-                                .foregroundColor(.orange)
-                        } else {
-                            Button { appState.details.applyLectionary(force: true) } label: {
-                                Label(hint.text, systemImage: "book")
-                                    .font(.footnote)
-                                    .foregroundColor(.indigo)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            .accessibilityHint(tr("Use as the sermon title and reading"))
-                        }
-                    }
 
                     Picker(tr("Book"), selection: bookBinding) {
                         Text(tr("Select Book")).tag("")

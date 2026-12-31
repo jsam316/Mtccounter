@@ -56,7 +56,7 @@ enum ScreenshotMode {
         return args[i + 1]
     }
 
-    private static func day(_ iso: String) -> Date { Lectionary.date(fromISO: iso) ?? Date() }
+    private static func day(_ iso: String) -> Date { ISODay.date(from: iso) ?? Date() }
 
     /// Fill the app with a realistic service in progress and saved history.
     static func seed(_ appState: AppState) {
@@ -69,7 +69,11 @@ enum ScreenshotMode {
         details.service = "Morning"
         details.parish = "St. Thomas Mar Thoma Church - Kuwait"
         details.celebrant = "Rev. Thomas Mathew"
-        details.applyLectionary()
+        details.sermon = "The Good Shepherd"
+        details.scriptureBook = "John"
+        details.scriptureChapter = 10
+        details.verseFrom = "11"
+        details.verseTo = "16"
         appState.details = details
 
         appState.rounds = [Round(male: 42, female: 51, timestamp: day("2026-11-10")),
@@ -99,8 +103,8 @@ enum ScreenshotMode {
             let f2 = DateFormatter()
             f2.dateStyle = .long
             return AttendanceRecord(date: f2.string(from: d), isoDate: iso, service: "", parish: parish ?? details.parish,
-                                    celebrant: details.celebrant, sermon: "Trusting in a Caring God",
-                                    scriptureReference: "Matthew 6:19-34", rounds: [], totalMale: m, totalFemale: f,
+                                    celebrant: details.celebrant, sermon: "The Good Shepherd",
+                                    scriptureReference: "John 10:11-16", rounds: [], totalMale: m, totalFemale: f,
                                     notes: "", savedDate: d, offertory: s)
         }
         appState.records = [

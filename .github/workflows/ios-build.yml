@@ -71,6 +71,11 @@ jobs:
             if grep -qa mtcScreenshot "$a/$(plutil -extract CFBundleExecutable raw "$a/Info.plist")"; then
               echo "::error::Screenshot mode is in the release build"; exit 1; fi
           done
+          # Each app must name its compiled icon, or Apple refuses the upload.
+          for a in "$APP" "$WATCH"; do
+            test "$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$a/Info.plist")" = AppIcon
+            test -f "$a/Assets.car"
+          done
           # Apple refuses an icon with transparency.
           for i in MtcCounter "MtcCounterWatch Watch App"; do
             test "$(sips -g hasAlpha "$i/Assets.xcassets/AppIcon.appiconset/AppIcon.png" | awk '/hasAlpha/ {print $2}')" = no
