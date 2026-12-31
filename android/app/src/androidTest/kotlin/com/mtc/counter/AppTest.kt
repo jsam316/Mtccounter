@@ -23,7 +23,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -32,6 +34,7 @@ import com.mtc.counter.core.OffertoryColumn
 import com.mtc.counter.core.OffertorySignature
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -114,6 +117,39 @@ class AppTest {
         ui.onNodeWithText("Start a new sheet").performScrollTo().performClick()
         ui.onNode(hasText("Start a new sheet") and inDialog).performClick()
         ui.onNodeWithText("Signatures done.", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun aFinishedSignatureChangesOnlyAfterClear() {
+        val pad = { ui.onAllNodesWithContentDescription("Signature box").onFirst().performScrollTo() }
+        fun saved(): Map<String, *> {
+            ui.waitForIdle()
+            return context.getSharedPreferences("mtc_counter", Context.MODE_PRIVATE).all.toMap()
+        }
+        ui.onNodeWithText("Offertory").performClick()
+        ui.onNodeWithText("Currency").performClick()
+        ui.onNode(hasText("KWD – Kuwaiti Dinar") and inDialog).performClick()
+        ui.onNodeWithContentDescription("20 units").performScrollTo().performTextInput("3")
+
+        // Several strokes make one signature.
+        pad().performTouchInput { swipeRight() }
+        val first = saved()
+        pad().performTouchInput { swipeDown() }
+        val signed = saved()
+        assertNotEquals(first, signed)
+
+        // After a pause it is finished: a swipe over it scrolls instead.
+        ui.mainClock.advanceTimeBy(6000)
+        pad().performTouchInput { swipeUp() }
+        assertEquals(signed, saved())
+        reopen()
+        ui.onNodeWithText("Offertory").performClick()
+        pad().performTouchInput { swipeUp() }
+        assertEquals(signed, saved())
+
+        ui.onNodeWithText("Clear").performScrollTo().performClick()
+        ui.onAllNodesWithText("Sign here").assertCountEquals(2)
+        pad().performTouchInput { swipeRight() }
+        ui.onAllNodesWithText("Sign here").assertCountEquals(1)
     }
 
     @Test fun malayalamIsRemembered() {
