@@ -13,6 +13,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MtcCounter"
-include(":core")
-// -PcoreOnly builds and tests the logic without the Android SDK.
-if (!providers.gradleProperty("coreOnly").isPresent) include(":app")
+include(":core", ":app")

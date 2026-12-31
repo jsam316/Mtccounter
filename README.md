@@ -63,7 +63,7 @@ history, statistics, backup, English and Malayalam. It needs Android 8 or
 later, asks for no permissions and never uses the internet.
 
 - `android/core` is the logic, without anything from Android. Test it with
-  `cd android && ./gradlew :core:test -PcoreOnly`.
+  `cd android && ./gradlew -p core test`.
 - `android/app` is the screens. Open `android/` in Android Studio, or run
   `./gradlew :app:assemblePreview` for a try-out app.
 - Its currencies and Malayalam are generated from the other apps'. After
