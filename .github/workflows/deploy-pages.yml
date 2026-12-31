@@ -60,7 +60,6 @@ jobs:
               --exclude='./MtcCounterWatch Watch App' --exclude='./ci' \
               --exclude='./tests' --exclude='./package.json' \
               --exclude='*.md' --exclude='./deploy.sh' --exclude='./deploy.bat' \
-              --exclude='./generate_icons.py' \
               -cf - . | tar -xf - -C _site
           echo "Site contents:" && ls -A _site
 
