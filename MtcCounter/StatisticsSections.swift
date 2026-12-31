@@ -150,7 +150,7 @@ struct StatisticsSections: View {
 
     /// "KWD 222.200 on Nov 10, 2026".
     private func dated(_ amount: String, _ iso: String) -> String {
-        guard let date = Lectionary.date(fromISO: iso) else { return amount }
+        guard let date = ISODay.date(from: iso) else { return amount }
         let day = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: AppLanguage.current.locale))
         return tr("{n} on {date}", ["n": amount, "date": day])
     }

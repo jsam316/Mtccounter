@@ -133,12 +133,11 @@ class AppState: ObservableObject {
     }
 
     /// Get the details ready to use: offer the parish and celebrant used
-    /// last (if still listed) and fill in the lectionary's suggestion.
+    /// last (if still listed).
     func prepareDetails() {
         var d = details
         if d.parish.isEmpty, parishes.contains(lastParish) { d.parish = lastParish }
         if d.celebrant.isEmpty, celebrants.contains(lastCelebrant) { d.celebrant = lastCelebrant }
-        d.applyLectionary()
         if d != details { details = d }
     }
 

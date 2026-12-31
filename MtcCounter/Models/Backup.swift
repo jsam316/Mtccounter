@@ -157,7 +157,7 @@ enum BackupCodec {
     }
 
     static func displayDate(fromISO iso: String) -> String {
-        guard let d = Lectionary.date(fromISO: iso) else { return iso }
+        guard let d = ISODay.date(from: iso) else { return iso }
         let f = DateFormatter()
         f.dateStyle = .long
         return f.string(from: d)
@@ -187,7 +187,7 @@ enum BackupCodec {
     static func attendanceRecord(from w: WebRecord) -> AttendanceRecord? {
         let date = cleanText(w.date, 60)
         guard !date.isEmpty else { return nil }
-        let isISO = Lectionary.date(fromISO: date) != nil
+        let isISO = ISODay.date(from: date) != nil
         var sheet = w.offertory
         sheet?.normalize()
         return AttendanceRecord(

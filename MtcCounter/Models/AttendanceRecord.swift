@@ -93,7 +93,7 @@ extension AttendanceRecord {
                 let f = DateFormatter()
                 f.locale = locale
                 f.dateStyle = style
-                if let d = f.date(from: date) { return Lectionary.isoString(d) }
+                if let d = f.date(from: date) { return ISODay.string(d) }
             }
         }
         return nil
