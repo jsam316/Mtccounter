@@ -20,7 +20,7 @@ private fun font(size: Float, bold: Boolean = false, italic: Boolean = false, al
         color = Color.BLACK
         textSize = size
         textAlign = align
-        typeface = Typeface.create(Typeface.SANS_SERIF, (if (bold) Typeface.BOLD else 0) or (if (italic) Typeface.ITALIC else 0))
+        typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else if (italic) Typeface.ITALIC else Typeface.NORMAL)
     }
 
 /**
