@@ -70,6 +70,8 @@ later, asks for no permissions and never uses the internet.
   changing those, or any `tr("…")` text, run `node tools/generate-android-data.js`.
 - The **Build Android app** workflow tests it, uses it on an emulator,
   photographs every screen, and keeps an installable try-out app.
+- The **Android store files** workflow makes the pictures and the app bundle for
+  Google Play. The bundle is signed outside this repository with the upload key.
 - `android/app/preview.keystore` signs try-out builds only. It is public: the
   key for Google Play must be a different one, and must never be committed.
 
