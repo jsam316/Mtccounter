@@ -1,0 +1,106 @@
+name: Build Android app
+
+# Tests the logic, builds and checks the app, then uses it on an emulator and
+# photographs every screen. Runs only when something it is made from changes.
+#
+# The "mtc-counter-android" artifact holds an installable try-out app.
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'android/**'
+      - 'src/offertory.js'
+      - 'src/translations.js'
+      - 'tools/*translations.js'
+      - 'tools/generate-android-data.js'
+      - '.github/workflows/android-build.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: android
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Logic tests
+        run: ./gradlew :core:test --console=plain
+
+      - name: Build and lint
+        run: ./gradlew :app:assembleDebug :app:assemblePreview :app:bundleRelease :app:lintRelease --console=plain
+
+      - name: Check the release app
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/preview/app-preview.apk
+          ls -l "$APK" app/build/outputs/bundle/release/
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          "$AAPT" dump badging "$APK" | grep -E '^(package|sdkVersion|targetSdkVersion|uses-permission|application-label:)' | tee badging
+          if grep -q 'android.permission.' badging; then echo "::error::The app asks for a permission"; exit 1; fi
+          mkdir dex && unzip -q "$APK" '*.dex' -d dex
+          if grep -rqa 'The Good Shepherd' dex; then echo "::error::Sample data is in the release app"; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mtc-counter-android
+          path: android/app/build/outputs/apk/preview/app-preview.apk
+
+      # Also in the log, for where the file above can't be downloaded.
+      - name: Print the try-out app
+        run: |
+          base64 -w 60000 app/build/outputs/apk/preview/app-preview.apk | awk '{ print "MTCAPK " NR " " $0 }'
+
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Build
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:assemblePreview --console=plain
+
+      - name: Use the app and photograph it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          working-directory: android
+          script: bash check-on-emulator.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-screenshots
+          path: android/build/screenshots

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android itself shows. The screens' text is in the code, in tr("…"). -->
+<resources>
+    <string name="app_name">MTC Counter</string>
+</resources>

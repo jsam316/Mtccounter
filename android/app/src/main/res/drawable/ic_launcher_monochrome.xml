@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour app icon for themed icons, from icon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group android:pivotX="256" android:pivotY="264" android:scaleX="0.78" android:scaleY="0.78" android:translateY="-8">
+    <path android:pathData="M144,404L144,250Q144,124 256,124Q368,124 368,250L368,404" android:strokeWidth="28" android:strokeLineCap="round" android:strokeColor="#FFFFFFFF" />
+    <path android:pathData="M249,190h14a13,13 0 0 1 13,13v132a13,13 0 0 1 -13,13h-14a13,13 0 0 1 -13,-13v-132a13,13 0 0 1 13,-13z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M214,228h84a13,13 0 0 1 13,13v12a13,13 0 0 1 -13,13h-84a13,13 0 0 1 -13,-13v-12a13,13 0 0 1 13,-13z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M192,378a22,22 0 1 0 44,0a22,22 0 1 0 -44,0z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M276,378a22,22 0 1 0 44,0a22,22 0 1 0 -44,0z" android:fillColor="#FFFFFFFF" />
+    </group>
+</vector>
