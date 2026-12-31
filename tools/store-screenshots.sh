@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Full-size App Store screenshots: iPhone (1206x2622), iPad 13-inch
-# (2064x2752) and Apple Watch (416x496), with sample data. Needs macOS with
+# (2064x2752) and Apple Watch Ultra (422x514), with sample data. Needs macOS with
 # Xcode. Used by .github/workflows/store-screenshots.yml; output in
 # build/store. Also printed into the log as "MTCSTORE name chunk base64".
 set -euo pipefail
@@ -68,7 +68,7 @@ take() {
 
 take iphone 1206 2622 "$(find_device iOS '^iPhone 1[67] Pro$|^iPhone 17$')" "$PHONE_APP" com.mtc.counter "$PHONE_SHOTS"
 take ipad 2064 2752 "$(find_device iOS '^iPad Pro 13')" "$PHONE_APP" com.mtc.counter "$PHONE_SHOTS"
-take watch 416 496 "$(find_device watchOS '46mm')" "$WATCH_APP" com.mtc.counter.watchkitapp "$WATCH_SHOTS"
+take watch 422 514 "$(find_device watchOS 'Ultra')" "$WATCH_APP" com.mtc.counter.watchkitapp "$WATCH_SHOTS"
 ls -la "$OUT"
 
 for f in "$OUT"/*.png; do
