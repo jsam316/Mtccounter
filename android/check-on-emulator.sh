@@ -10,6 +10,12 @@ APP=com.mtc.counter.debug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 STATUS=0
+
+# A slow emulator says that its own home screen "isn't responding", on top of
+# the app and in every picture. The home screen isn't needed here.
+LAUNCHER=com.google.android.apps.nexuslauncher
+adb shell settings put global hide_error_dialogs 1
+adb shell am force-stop $LAUNCHER
 adb shell am instrument -w $APP.test/androidx.test.runner.AndroidJUnitRunner | tee build/tests.txt
 grep -q '^OK (' build/tests.txt || { echo "::error::A test on the emulator failed"; STATUS=1; }
 adb pull "/sdcard/Android/data/$APP/files/offertory-pdf.png" "$OUT/" || true
@@ -27,6 +33,10 @@ shot() {
   adb shell am start -W -n $APP/com.mtc.counter.MainActivity --ez sample true "$@" >/dev/null
   sleep 2
   read -r W H < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
+  if [[ $(adb shell dumpsys window | grep mCurrentFocus) != *"$APP"* ]]; then
+    adb shell am force-stop $LAUNCHER; sleep 1
+    [[ $(adb shell dumpsys window | grep mCurrentFocus) == *"$APP"* ]] || { echo "::error::Something covers the app in $name"; STATUS=1; }
+  fi
   if [[ ${LANDSCAPE:-} ]]; then local T=$W; W=$H; H=$T; fi
   for ((i = 0; i < down; i++)); do adb shell input swipe $((W * 9 / 10)) $((H * 75 / 100)) $((W * 9 / 10)) $((H * 25 / 100)) 700; sleep 1; done
   adb exec-out screencap -p > "$OUT/$name.png"

@@ -5,10 +5,10 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -59,18 +60,22 @@ class AppTest {
         app = ActivityScenario.launch(MainActivity::class.java)
     }
 
+    /** Taps the name in a counter row; the middle of the row is the − button. */
+    private fun count(row: String) =
+        ui.onNodeWithContentDescription(row).performScrollTo().performTouchInput { click(Offset(width * 0.15f, centerY)) }
+
     @Test fun countLockSaveAndFindTheRecord() {
-        repeat(3) { ui.onNode(hasContentDescription("Male: ", substring = true)).performClick() }
+        repeat(3) { count("Male: $it") }
         ui.onNodeWithContentDescription("Subtract one female").performClick() // at zero: must not add one
-        ui.onNodeWithContentDescription("Female: 0").performClick()
+        count("Female: 0")
         ui.onNodeWithContentDescription("Subtract one male").performClick()
         ui.onNodeWithText("Add Round").performScrollTo().performClick()
-        ui.onNodeWithContentDescription("Male: 0").performClick()
+        count("Male: 0")
 
         ui.onNodeWithContentDescription("Lock counting").performScrollTo().performClick()
         ui.onNodeWithText("History").assertDoesNotExist()
         ui.onNodeWithText("Save Record").assertIsNotEnabled()
-        ui.onNodeWithContentDescription("Female: 0").performClick()
+        count("Female: 0")
 
         reopen()
         ui.onNodeWithContentDescription("Male: 1").assertExists()
@@ -115,9 +120,9 @@ class AppTest {
         ui.onNodeWithText("Settings").performClick()
         ui.onNodeWithText("മലയാളം").performClick()
         ui.onNodeWithText("കൗണ്ടർ").performClick()
-        ui.onNodeWithText("പുരുഷൻ").assertExists()
+        ui.onNodeWithContentDescription("പുരുഷൻ: 0").assertExists()
         reopen()
-        ui.onNodeWithText("പുരുഷൻ").assertExists()
+        ui.onNodeWithContentDescription("പുരുഷൻ: 0").assertExists()
     }
 
     @Test fun detailsAreKeptAsTyped() {

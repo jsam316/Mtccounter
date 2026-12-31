@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -35,8 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mtc.counter.core.AppState
 import com.mtc.counter.core.AppStore
 import com.mtc.counter.core.tr
@@ -87,6 +88,11 @@ val accents: Accents
 fun CounterTheme(content: @Composable () -> Unit) =
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) dark else light, content = content)
 
+/** Shrinks to fit: the Malayalam names are long. */
+@Composable
+private fun TabName(tab: Tab) =
+    Text(tab.title, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 12.sp, stepSize = 0.5.sp))
+
 @Composable
 fun App(state: AppState, store: AppStore, start: StartOptions) {
     var tab by rememberSaveable { mutableStateOf(start.tab) }
@@ -104,7 +110,7 @@ fun App(state: AppState, store: AppStore, start: StartOptions) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                         for (t in Tab.entries) NavigationBarItem(
                             selected = t == tab, onClick = { tab = t }, icon = { Icon(t.icon, contentDescription = null) },
-                            label = { Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { TabName(t) },
                         )
                     }
                 }
@@ -114,11 +120,11 @@ fun App(state: AppState, store: AppStore, start: StartOptions) {
                 // Redraw every screen when the language changes; the tab stays put.
                 key(state.language) {
                     if (rail && !state.locked) {
-                        NavigationRail(Modifier.fillMaxHeight(), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                        NavigationRail(Modifier.fillMaxHeight(), containerColor = MaterialTheme.colorScheme.background) {
                             androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) {
                                 for (t in Tab.entries) NavigationRailItem(
                                     selected = t == tab, onClick = { tab = t }, icon = { Icon(t.icon, contentDescription = null) },
-                                    label = { Text(t.title, maxLines = 1) },
+                                    label = { TabName(t) },
                                 )
                             }
                         }

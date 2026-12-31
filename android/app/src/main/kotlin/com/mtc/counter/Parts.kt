@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mtc.counter.core.tr
 
@@ -108,7 +109,7 @@ fun ValueRow(label: String, value: String, bold: Boolean = false, valueColor: Co
         Text(label, Modifier.weight(1f), fontWeight = weight)
         Spacer(Modifier.width(12.dp))
         Text(
-            value, Modifier.weight(1.3f, fill = false), textAlign = TextAlign.End, fontWeight = weight,
+            value, Modifier.weight(1.3f), textAlign = TextAlign.End, fontWeight = weight,
             color = if (valueColor != Color.Unspecified) valueColor
             else if (bold) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -137,22 +138,22 @@ fun TextFieldRow(
     label: String, value: String, modifier: Modifier = Modifier, enabled: Boolean = true, number: Boolean = false,
     singleLine: Boolean = true, onChange: (String) -> Unit,
 ) = OutlinedTextField(
-    value, onChange, modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), enabled = enabled, label = { Text(label) },
+    value, onChange, modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), enabled = enabled, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
     singleLine = singleLine, minLines = if (singleLine) 1 else 3, shape = RoundedCornerShape(12.dp),
     keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
 )
 
 /** A choice from a list: tapping it opens the list. [options] are pairs of what is stored and what is shown. */
 @Composable
-fun ChoiceRow(label: String, value: String, options: List<Pair<String, String>>, enabled: Boolean = true, onPick: (String) -> Unit) {
+fun ChoiceRow(label: String, value: String, options: List<Pair<String, String>>, enabled: Boolean = true, labelWeight: Float = 1f, onPick: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().clickable(enabled, role = Role.DropdownList) { open = true }.heightIn(min = 48.dp).then(rowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.weight(1f))
+        Text(label, Modifier.weight(labelWeight))
         Spacer(Modifier.width(12.dp))
-        Text(options.firstOrNull { it.first == value }?.second ?: value, Modifier.weight(1.6f, fill = false), textAlign = TextAlign.End,
+        Text(options.firstOrNull { it.first == value }?.second ?: value, Modifier.weight(1.6f), textAlign = TextAlign.End,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Icon(Icons.Filled.ArrowDropDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

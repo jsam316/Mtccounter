@@ -100,9 +100,9 @@ fun DetailsScreen(state: AppState, store: AppStore, onDone: () -> Unit) {
             if (d.book.isNotEmpty()) {
                 fun chapter(n: Int) = edit { copy(chapter = n, verseFrom = "", verseTo = "") }
                 val last = ScriptureData.chapters[d.book] ?: 1
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
-                        ChoiceRow(tr("Chapter"), d.chapter.toString(), (1..last).map { it.toString() to it.toString() }) { chapter(it.toInt()) }
+                        ChoiceRow(tr("Chapter"), d.chapter.toString(), (1..last).map { it.toString() to it.toString() }, labelWeight = 3f) { chapter(it.toInt()) }
                     }
                     IconButton({ chapter(d.chapter - 1) }, enabled = d.chapter > 1) { Icon(Icons.Filled.Remove, tr("Previous chapter")) }
                     IconButton({ chapter(d.chapter + 1) }, enabled = d.chapter < last) { Icon(Icons.Filled.Add, tr("Next chapter")) }
