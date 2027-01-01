@@ -579,5 +579,65 @@ check(AppState(defaults: phoneDefaults).language == .malayalam && AppLanguage.cu
 phone.language = .english
 check(AppState(defaults: phoneDefaults).language == .english && AppLanguage.current == .english, "and can be changed back")
 
+// MARK: The count shared by the iPhone and the Watch
+
+let pd = scratchDefaults("sync-phone"), wd = scratchDefaults("sync-watch")
+// Counts kept by the version before sharing carry over.
+pd.set(4, forKey: "mtc_live_male")
+wd.set(2, forKey: "mtc_watch_live_female")
+wd.set(try! JSONEncoder().encode([Round(male: 10, female: 20, timestamp: t0)]), forKey: "mtc_rounds")
+let p1 = AppState(defaults: pd), w1 = WatchAppState(defaults: wd)
+check(p1.male == 4 && w1.female == 2 && w1.rounds.count == 1, "the earlier version's count carries over")
+/// What is sent is JSON, as between the real devices.
+func toWatch() { w1.receiveCount(SharedCount.decode(p1.sharedCount.encoded()!)!) }
+func toPhone() { p1.receiveCount(SharedCount.decode(w1.sharedCount.encoded()!)!) }
+func same(_ m: Int, _ f: Int, _ rounds: Int, _ total: Int, _ name: String) {
+    check(p1.male == m && p1.female == f && p1.rounds.count == rounds && p1.grandTotal == total,
+          "\(name): phone (got \(p1.male), \(p1.female), \(p1.rounds.count), \(p1.grandTotal))")
+    check(w1.male == m && w1.female == f && w1.rounds.count == rounds && w1.grandTotal == total,
+          "\(name): watch (got \(w1.male), \(w1.female), \(w1.rounds.count), \(w1.grandTotal))")
+    check(p1.sharedCount == w1.sharedCount, "\(name): both hold the same")
+}
+toWatch(); toPhone()
+same(4, 2, 1, 36, "first contact")
+w1.male += 1; toPhone()
+same(5, 2, 1, 37, "a tap on the watch")
+p1.female += 1; p1.male -= 1; toWatch()
+same(4, 3, 1, 37, "taps on the phone")
+p1.male += 3; w1.male += 2; w1.female += 1; toWatch(); toPhone()
+same(9, 4, 1, 43, "taps on both while apart add up")
+let oldCopy = p1.sharedCount
+check(w1.addRound(), "banked on the watch"); toPhone()
+same(0, 0, 2, 43, "a round from the watch")
+p1.receiveCount(oldCopy); w1.receiveCount(oldCopy); toPhone()
+same(0, 0, 2, 43, "an older copy arriving late changes nothing")
+p1.addRound()
+check(p1.rounds.count == 2, "no empty round")
+p1.male += 2; p1.addRound(); w1.female += 1; toWatch(); toPhone()
+same(0, 1, 3, 46, "a tap on the watch while the phone banks is kept")
+w1.removeRound(id: w1.rounds[1].id); toPhone(); toWatch()
+same(0, 1, 2, 33, "a round removed on the watch")
+p1.saveCurrentRecord(); w1.male += 1; toPhone(); toWatch()
+same(1, 0, 0, 1, "saving on the phone clears the watch, but not a tap since")
+check(p1.records.first?.total == 33, "the record has the count from both")
+p1.clearRounds(); w1.clearRounds(); toPhone(); toWatch()
+same(0, 0, 0, 0, "cleared on both while apart")
+w1.male = 1; toPhone()
+same(1, 0, 0, 1, "and counting goes on from zero")
+p1.male -= 1; w1.male -= 1; toPhone(); toWatch()
+same(0, 0, 0, 0, "the same person taken off twice")
+p1.male += 1; toWatch()
+same(1, 0, 0, 1, "then one more is one")
+let p2 = AppState(defaults: pd), w2 = WatchAppState(defaults: wd)
+check(p2.sharedCount == p1.sharedCount && p2.male == 1 && w2.sharedCount == w1.sharedCount, "kept when the apps close")
+for i in 0..<(SharedCount.maxRemoved + 30) {
+    if i % 2 == 0 { p1.male += 1; p1.addRound() } else { w1.female += 1; _ = w1.addRound() }
+    if i % 7 == 0 { p1.clearRounds(); toWatch(); toPhone() }
+}
+w1.clearRounds(); toPhone(); toWatch(); p1.clearRounds(); toWatch(); toPhone()
+same(0, 0, 0, 0, "after many rounds")
+check(p1.sharedCount.removed.count == SharedCount.maxRemoved && p1.sharedCount.encoded()!.count < 32 * 1024, "and it stays small enough to send")
+check(SharedCount.decode(Data("junk".utf8)) == nil && SharedCount.decode(sent) == nil, "only a count is taken for one")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

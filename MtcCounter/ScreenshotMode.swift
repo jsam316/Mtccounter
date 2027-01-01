@@ -127,4 +127,33 @@ enum ScreenshotMode {
         }
     }
 }
+
+/// Debug builds only: `-mtcSync`, used by tools/sync-check.sh to drive this app
+/// without touching the screen. It does what Documents/do.txt says and keeps
+/// writing what it holds to Documents/state.txt.
+enum SyncCheck {
+    private static var timer: Timer?
+
+    static func startIfAsked(_ appState: AppState) {
+        guard ProcessInfo.processInfo.arguments.contains("-mtcSync"), timer == nil else { return }
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let ask = folder.appendingPathComponent("do.txt"), state = folder.appendingPathComponent("state.txt")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
+            if let what = try? String(contentsOf: ask, encoding: .utf8) {
+                try? FileManager.default.removeItem(at: ask)
+                switch what.trimmingCharacters(in: .whitespacesAndNewlines) {
+                case "male": appState.male += 1
+                case "female": appState.female += 1
+                case "round": _ = appState.addRound()
+                case "use sheet": appState.acceptWatchOffertory()
+                case "save": appState.saveCurrentRecord()
+                default: break
+                }
+            }
+            let line = "\(appState.male) \(appState.female) \(appState.rounds.count) \(appState.grandTotal) \(appState.incomingWatchOffertory?.totalMinor ?? 0) \(appState.records.first?.total ?? 0)"
+            try? line.write(to: state, atomically: true, encoding: .utf8)
+        }
+    }
+}
 #endif

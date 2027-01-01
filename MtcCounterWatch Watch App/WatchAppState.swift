@@ -5,9 +5,15 @@ class WatchAppState: ObservableObject {
     static let appGroupSuite = "group.com.mtc.counter"
 
     // Saved on every change, so a count survives the app being closed.
-    @Published var male: Int = 0 { didSet { saveLiveCounts() } }
-    @Published var female: Int = 0 { didSet { saveLiveCounts() } }
+    @Published var male: Int = 0 { didSet { countChanged() } }
+    @Published var female: Int = 0 { didSet { countChanged() } }
     @Published var rounds: [Round] = []
+
+    /// The same count in the form shared with the iPhone. `male`, `female` and
+    /// `rounds` show it.
+    @Published private(set) var sharedCount = SharedCount()
+    private var deviceID = ""
+    private var showingShared = false
 
     /// Counting lock: while on, the watch stays on the counter screen and
     /// only the counters and + Round respond, so a brushed screen can't page
@@ -39,26 +45,57 @@ class WatchAppState: ObservableObject {
     /// when nothing has been counted, so there are no empty rounds.
     @discardableResult
     func addRound() -> Bool {
-        guard male > 0 || female > 0 else { return false }
-        let round = Round(male: male, female: female, timestamp: Date())
-        rounds.append(round)
-        male = 0
-        female = 0
-        saveRounds()
+        var count = sharedCount
+        guard count.bank() else { return false }
+        use(count)
         return true
     }
 
     /// Removes one round (a miscount) and leaves the others.
     func removeRound(id: UUID) {
-        rounds.removeAll { $0.id == id }
-        saveRounds()
+        var count = sharedCount
+        count.remove([id])
+        use(count)
     }
 
     func clearRounds() {
-        rounds.removeAll()
-        male = 0
-        female = 0
-        saveRounds()
+        var count = sharedCount
+        count.clear()
+        use(count)
+    }
+
+    // MARK: - The count shared with the iPhone
+
+    /// Bring in the other device's copy of the count.
+    func receiveCount(_ other: SharedCount) {
+        var merged = sharedCount
+        merged.merge(other)
+        if merged != sharedCount { use(merged) }
+    }
+
+    /// A tap on a counter here.
+    private func countChanged() {
+        guard !showingShared else { return }
+        var count = sharedCount
+        count.setLive(male: male, female: female, device: deviceID)
+        guard count != sharedCount else { return }
+        sharedCount = count
+        count.save(defaults)
+    }
+
+    /// Save a changed count and show it.
+    private func use(_ count: SharedCount) {
+        sharedCount = count
+        count.save(defaults)
+        show(count)
+    }
+
+    private func show(_ count: SharedCount) {
+        showingShared = true
+        if male != count.male { male = count.male }
+        if female != count.female { female = count.female }
+        if rounds != count.rounds { rounds = count.rounds }
+        showingShared = false
     }
 
     // MARK: - Offertory
@@ -123,22 +160,7 @@ class WatchAppState: ObservableObject {
         }
     }
 
-    private func saveLiveCounts() {
-        defaults.set(male, forKey: "mtc_watch_live_male")
-        defaults.set(female, forKey: "mtc_watch_live_female")
-    }
-
-    private func saveRounds() {
-        if let data = try? JSONEncoder().encode(rounds) {
-            defaults.set(data, forKey: "mtc_rounds")
-        }
-    }
-
     private func loadData() {
-        if let data = defaults.data(forKey: "mtc_rounds"),
-           let decoded = try? JSONDecoder().decode([Round].self, from: data) {
-            rounds = decoded
-        }
         if let data = defaults.data(forKey: "mtc_watch_stats") {
             offertoryStats = OffertoryStatsReport.decode(data)
         }
@@ -148,10 +170,9 @@ class WatchAppState: ObservableObject {
         } else {
             offertory = Offertory.empty(currency: preferredCurrency())
         }
-        // Read both before setting either: setting one saves both.
-        let savedMale = max(0, defaults.integer(forKey: "mtc_watch_live_male"))
-        let savedFemale = max(0, defaults.integer(forKey: "mtc_watch_live_female"))
-        male = savedMale
-        female = savedFemale
+        deviceID = SharedCount.deviceID(defaults)
+        sharedCount = SharedCount.load(defaults, device: deviceID, oldMale: "mtc_watch_live_male",
+                                       oldFemale: "mtc_watch_live_female", oldRounds: "mtc_rounds")
+        show(sharedCount)
     }
 }

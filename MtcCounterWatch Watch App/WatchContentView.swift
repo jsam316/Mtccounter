@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WatchContentView: View {
     @EnvironmentObject var appState: WatchAppState
+    @Environment(\.scenePhase) private var scenePhase
     @State private var page = WatchContentView.firstPage
 
     private static var firstPage: Int {
@@ -26,7 +27,14 @@ struct WatchContentView: View {
             WatchOffertoryStatsView().tag(3)
         }
         .tabViewStyle(.page)
-        .onAppear { WatchLink.shared.start(appState) }
+        .onAppear {
+            WatchLink.shared.start(appState)
+            #if DEBUG
+            SyncCheck.startIfAsked(appState)
+            #endif
+        }
+        // Wrist raised again: bring the iPhone up to date.
+        .onChange(of: scenePhase) { if $0 == .active { WatchLink.shared.sendCount() } }
         // Locking jumps back to the counter screen.
         .onChange(of: appState.countingLocked) { locked in
             if locked { page = 0 }

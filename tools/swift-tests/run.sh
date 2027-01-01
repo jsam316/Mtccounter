@@ -10,6 +10,7 @@ swiftc -o "$OUT" \
   MtcCounter/Models/ISODay.swift \
   MtcCounter/Models/Backup.swift \
   MtcCounter/Models/Offertory.swift \
+  MtcCounter/Models/SharedCount.swift \
   MtcCounter/Models/OffertoryData.swift \
   MtcCounter/Models/ServiceDetails.swift \
   MtcCounter/Models/Language.swift \

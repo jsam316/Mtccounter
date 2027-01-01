@@ -1,12 +1,17 @@
 import Foundation
+import Combine
 import WatchConnectivity
 
-/// Talks to the iPhone app. Sends the offertory sheet counted on the Watch
+/// Talks to the iPhone app. Keeps the count in progress the same on both
+/// (SharedCount), sends the offertory sheet counted on the Watch
 /// (delivered when the iPhone app next runs; it asks before using it), and
 /// receives the offertory statistics worked out from the iPhone's records.
 final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
     static let shared = WatchLink()
-    private weak var appState: WatchAppState?
+    private var appState: WatchAppState?
+    private var countWatcher: AnyCancellable?
+    /// The iPhone's latest copy of the count, so it isn't sent back to it.
+    private var phoneCount: SharedCount?
 
     /// What happened to the last send, shown under the button.
     @Published var status: String?
@@ -14,28 +19,67 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
     func start(_ appState: WatchAppState) {
         self.appState = appState
         guard WCSession.isSupported() else { return }
+        // The count, as it changes; quick taps go together.
+        countWatcher = appState.$sharedCount
+            .removeDuplicates()
+            .throttle(for: .seconds(0.2), scheduler: RunLoop.main, latest: true)
+            .sink { [weak self] in if $0 != self?.phoneCount { self?.sendCount($0) } }
         let session = WCSession.default
         session.delegate = self
-        if session.activationState == .activated {
-            receive(session.receivedApplicationContext)
-        } else {
-            session.activate()
+        session.activate()
+    }
+
+    // MARK: The count
+
+    /// Send the count again, in case the last one didn't get through.
+    func sendCount() {
+        if let count = appState?.sharedCount { sendCount(count) }
+    }
+
+    private func sendCount(_ count: SharedCount) {
+        guard let data = count.encoded() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isCompanionAppInstalled else { return }
+        try? leave([SharedCount.key: data])
+    }
+
+    /// Leave the latest for the iPhone to find when it next runs and, when it
+    /// is in reach, also hand it over at once (which opens the app there in
+    /// the background).
+    private func leave(_ items: [String: Any]) throws {
+        let session = WCSession.default
+        // The context is replaced as a whole: keep what else is in it.
+        try session.updateApplicationContext(session.applicationContext.merging(items) { $1 })
+        if session.isReachable { session.sendMessage(items, replyHandler: nil, errorHandler: { _ in }) }
+    }
+
+    private func receive(_ items: [String: Any]) {
+        let report = (items[OffertoryStatsReport.key] as? Data).flatMap(OffertoryStatsReport.decode)
+        let count = (items[SharedCount.key] as? Data).flatMap(SharedCount.decode)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, let appState = self.appState else { return }
+            if let report = report { appState.updateStatistics(report) }
+            if let count = count {
+                self.phoneCount = count
+                appState.receiveCount(count)
+            }
         }
-    }
-
-    private func start() {
-        if let appState = appState { start(appState) }
-    }
-
-    private func receive(_ context: [String: Any]) {
-        guard let data = context[OffertoryStatsReport.key] as? Data,
-              let report = OffertoryStatsReport.decode(data) else { return }
-        DispatchQueue.main.async { [weak self] in self?.appState?.updateStatistics(report) }
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         receive(applicationContext)
     }
+
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        receive(message)
+    }
+
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        DispatchQueue.main.async { [weak self] in self?.sendCount() }
+    }
+
+    // MARK: The offertory sheet
 
     /// Hand the sheet over for delivery. False when it couldn't be, with the
     /// reason in `status`.
@@ -47,7 +91,7 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
         }
         let session = WCSession.default
         guard session.activationState == .activated else {
-            start()
+            session.activate()
             status = "Not connected to the iPhone yet. Try again in a moment."
             return false
         }
@@ -59,12 +103,12 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
             status = "Couldn't prepare the sheet to send."
             return false
         }
-        guard data.count <= OffertoryTransfer.maxBytes else {
+        guard data.count <= OffertoryTransfer.maxSendBytes else {
             status = "The signatures are too detailed to send. Clear them and sign again."
             return false
         }
         do {
-            try session.updateApplicationContext([
+            try leave([
                 OffertoryTransfer.sheetKey: data,
                 OffertoryTransfer.sentAtKey: Date().timeIntervalSince1970,
             ])
@@ -78,7 +122,9 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
                  error: Error?) {
-        // Statistics the iPhone sent while this app wasn't running.
-        if activationState == .activated { receive(session.receivedApplicationContext) }
+        guard activationState == .activated else { return }
+        // What the iPhone sent while this app wasn't running.
+        receive(session.receivedApplicationContext)
+        DispatchQueue.main.async { [weak self] in self?.sendCount() }
     }
 }
