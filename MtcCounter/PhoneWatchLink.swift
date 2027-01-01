@@ -13,6 +13,8 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate {
     private var watchers: Set<AnyCancellable> = []
     /// The watch's latest copy of the count, so it isn't sent back to it.
     private var watchCount: SharedCount?
+    /// Why the last send failed, for tools/sync-check.sh.
+    private(set) var problem = ""
 
     func start(_ appState: AppState) {
         self.appState = appState
@@ -45,15 +47,17 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate {
     }
 
     /// Send the watch the offertory statistics from this phone's records.
-    func sendStatistics() {
-        guard let appState = appState else { return }
+    func sendStatistics() { send(statistics()) }
+
+    private func statistics() -> [String: Any] {
+        guard let appState = appState else { return [:] }
         let services = appState.records.compactMap { record -> (isoDate: String, sheet: Offertory)? in
             guard let sheet = record.offertory, let iso = record.resolvedISODate else { return nil }
             return (isoDate: iso, sheet: sheet)
         }
         let report = OffertoryStatsReport.make(from: services)
-        guard let data = try? JSONEncoder().encode(report) else { return }
-        send([OffertoryStatsReport.key: data])
+        guard let data = try? JSONEncoder().encode(report) else { return [:] }
+        return [OffertoryStatsReport.key: data]
     }
 
     private func sendCount(_ count: SharedCount) {
@@ -65,15 +69,23 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate {
     /// is running now, also hand it over at once.
     private func send(_ items: [String: Any]) {
         let session = WCSession.default
-        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
-        // The context is replaced as a whole: keep what else is in it.
-        try? session.updateApplicationContext(session.applicationContext.merging(items) { $1 })
-        if session.isReachable { session.sendMessage(items, replyHandler: nil, errorHandler: { _ in }) }
+        guard session.activationState == .activated, !items.isEmpty else { return }
+        // Without a watch, or the app on it, this fails and nothing is lost:
+        // it is sent again when that changes, and when the watch app asks.
+        do {
+            // The context is replaced as a whole: keep what else is in it.
+            try session.updateApplicationContext(session.applicationContext.merging(items) { $1 })
+            problem = ""
+        } catch { problem = "context: \(error)" }
+        guard session.isReachable else { return }
+        session.sendMessage(items, replyHandler: nil, errorHandler: { [weak self] error in
+            DispatchQueue.main.async { self?.problem = "message: \(error)" }
+        })
     }
 
     // MARK: Receiving
 
-    private func handle(_ items: [String: Any]) {
+    private func handle(_ items: [String: Any], then finish: (() -> Void)? = nil) {
         let count = (items[SharedCount.key] as? Data).flatMap(SharedCount.decode)
         let sheet = items[OffertoryTransfer.sheetKey] as? Data
         let sentAt = items[OffertoryTransfer.sentAtKey] as? Double
@@ -84,6 +96,7 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate {
                 appState.receiveCount(count)
             }
             if let sheet = sheet, let sentAt = sentAt { appState.receiveWatchOffertory(sheet, sentAt: sentAt) }
+            finish?()
         }
     }
 
@@ -93,6 +106,17 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         handle(message)
+    }
+
+    /// The watch wants an answer: the count with its own included, and the
+    /// statistics. This is how a watch app just opened gets up to date.
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                 replyHandler: @escaping ([String: Any]) -> Void) {
+        handle(message) { [weak self] in
+            var answer = self?.statistics() ?? [:]
+            if let count = self?.appState?.sharedCount.encoded() { answer[SharedCount.key] = count }
+            replyHandler(answer)
+        }
     }
 
     // MARK: Connection

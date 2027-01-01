@@ -52,20 +52,21 @@ tell() { # phone|watch what
 }
 FAILED=0
 # phone: male female rounds total sheet-waiting last-record; watch: male female rounds total statistics
+link() { echo "     $1 link: $(cat "$(folder "$1")/Documents/link.txt" 2>/dev/null)"; }
 expect() { # name phone-state watch-state
   local start=$SECONDS p w
-  while [ $((SECONDS - start)) -lt 90 ]; do
+  while [ $((SECONDS - start)) -lt ${WAIT:-40} ]; do
     p=$(state phone); w=$(state watch)
     if [ "$p" = "$2" ] && [ "$w" = "$3" ]; then echo "ok   $1 ($((SECONDS - start)) s)"; return; fi
     sleep 0.5
   done
-  echo "FAIL $1: phone '$p' (expected '$2'), watch '$w' (expected '$3')"; FAILED=1
+  echo "FAIL $1: phone '$p' (expected '$2'), watch '$w' (expected '$3')"; FAILED=1; link phone; link watch
 }
 
 # Counts kept by the version before sharing, one on each.
 open_app phone -mtc_live_female 5
 open_app watch -mtc_watch_live_male 7
-expect "each gets the other's count"  "7 5 0 12 0 0" "7 5 0 12 0"
+WAIT=90 expect "each gets the other's count"  "7 5 0 12 0 0" "7 5 0 12 0"
 tell watch male
 expect "a tap on the watch"           "8 5 0 13 0 0" "8 5 0 13 0"
 tell phone female

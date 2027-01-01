@@ -12,6 +12,8 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
     private var countWatcher: AnyCancellable?
     /// The iPhone's latest copy of the count, so it isn't sent back to it.
     private var phoneCount: SharedCount?
+    /// Why the last send failed, for tools/sync-check.sh.
+    private(set) var problem = ""
 
     /// What happened to the last send, shown under the button.
     @Published var status: String?
@@ -39,18 +41,29 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
     private func sendCount(_ count: SharedCount) {
         guard let data = count.encoded() else { return }
         let session = WCSession.default
-        guard session.activationState == .activated, session.isCompanionAppInstalled else { return }
-        try? leave([SharedCount.key: data])
+        guard session.activationState == .activated else { return }
+        do {
+            try leave([SharedCount.key: data])
+            problem = ""
+        } catch { problem = "context: \(error)" }
     }
 
     /// Leave the latest for the iPhone to find when it next runs and, when it
     /// is in reach, also hand it over at once (which opens the app there in
-    /// the background).
+    /// the background). It answers with its own count and statistics.
     private func leave(_ items: [String: Any]) throws {
         let session = WCSession.default
         // The context is replaced as a whole: keep what else is in it.
+        defer { ask(items) }
         try session.updateApplicationContext(session.applicationContext.merging(items) { $1 })
-        if session.isReachable { session.sendMessage(items, replyHandler: nil, errorHandler: { _ in }) }
+    }
+
+    private func ask(_ items: [String: Any]) {
+        let session = WCSession.default
+        guard session.isReachable else { return }
+        session.sendMessage(items, replyHandler: { [weak self] in self?.receive($0) }, errorHandler: { [weak self] error in
+            DispatchQueue.main.async { self?.problem = "message: \(error)" }
+        })
     }
 
     private func receive(_ items: [String: Any]) {

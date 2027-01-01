@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import WatchConnectivity
 import UIKit
 
 /// Debug builds only: launch options used by tools/screenshots.sh to take
@@ -153,6 +154,9 @@ enum SyncCheck {
             }
             let line = "\(appState.male) \(appState.female) \(appState.rounds.count) \(appState.grandTotal) \(appState.incomingWatchOffertory?.totalMinor ?? 0) \(appState.records.first?.total ?? 0)"
             try? line.write(to: state, atomically: true, encoding: .utf8)
+            let s = WCSession.default
+            let link = "active \(s.activationState.rawValue) paired \(s.isPaired) installed \(s.isWatchAppInstalled) reachable \(s.isReachable) got \(s.receivedApplicationContext.keys.sorted()) \(PhoneWatchLink.shared.problem)"
+            try? link.write(to: folder.appendingPathComponent("link.txt"), atomically: true, encoding: .utf8)
         }
     }
 }
