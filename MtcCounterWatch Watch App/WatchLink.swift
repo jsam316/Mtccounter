@@ -12,6 +12,7 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
     private var countWatcher: AnyCancellable?
     /// The iPhone's latest copy of the count, so it isn't sent back to it.
     private var phoneCount: SharedCount?
+    private var retrying = false
     /// Why the last send failed, for tools/sync-check.sh.
     private(set) var problem = ""
 
@@ -62,8 +63,23 @@ final class WatchLink: NSObject, WCSessionDelegate, ObservableObject {
         let session = WCSession.default
         guard session.isReachable else { return }
         session.sendMessage(items, replyHandler: { [weak self] in self?.receive($0) }, errorHandler: { [weak self] error in
-            DispatchQueue.main.async { self?.problem = "message: \(error)" }
+            DispatchQueue.main.async {
+                self?.problem = "message: \(error)"
+                self?.tryAgain()
+            }
         })
+    }
+
+    /// A message didn't get through: while this app stays open, try again
+    /// until the iPhone has the same count.
+    private func tryAgain() {
+        guard !retrying else { return }
+        retrying = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            guard let self = self else { return }
+            self.retrying = false
+            if self.appState?.sharedCount != self.phoneCount { self.sendCount() }
+        }
     }
 
     private func receive(_ items: [String: Any]) {

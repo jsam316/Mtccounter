@@ -10,7 +10,8 @@ PHONE_APP=com.mtc.counter
 WATCH_APP=com.mtc.counter.watchkitapp
 
 xcodebuild build -quiet -project MtcCounter.xcodeproj -scheme MtcCounter -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd-sync CODE_SIGNING_ALLOWED=NO
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd-sync \
+  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
 APP=build/dd-sync/Build/Products/Debug-iphonesimulator/MtcCounter.app
 
 # A new pair on the newest iOS and watchOS here.
@@ -33,8 +34,17 @@ xcrun simctl boot "$PHONE"; xcrun simctl boot "$WATCH"
 xcrun simctl bootstatus "$PHONE" -b >/dev/null; xcrun simctl bootstatus "$WATCH" -b >/dev/null
 xcrun simctl list pairs
 xcrun simctl install "$PHONE" "$APP"
-xcrun simctl install "$WATCH" "$APP/Watch/MtcCounterWatch Watch App.app"
-sleep 20
+# The iPhone puts its Watch app on the watch, as in real life. Installed behind
+# its back, the iPhone may say there is no Watch app and send nothing.
+for i in $(seq 60); do
+  if xcrun simctl get_app_container "$WATCH" $WATCH_APP >/dev/null 2>&1; then echo "Watch app installed by the iPhone ($i)"; break; fi
+  if [ "$i" = 60 ]; then
+    echo "Watch app not installed by the iPhone; installing it directly"
+    xcrun simctl install "$WATCH" "$APP/Watch/MtcCounterWatch Watch App.app"
+  fi
+  sleep 2
+done
+sleep 10
 
 folder() { # phone|watch
   if [ "$1" = phone ]; then xcrun simctl get_app_container "$PHONE" $PHONE_APP data
@@ -57,7 +67,7 @@ expect() { # name phone-state watch-state
   local start=$SECONDS p w
   while [ $((SECONDS - start)) -lt ${WAIT:-40} ]; do
     p=$(state phone); w=$(state watch)
-    if [ "$p" = "$2" ] && [ "$w" = "$3" ]; then echo "ok   $1 ($((SECONDS - start)) s)"; return; fi
+    if [ "$p" = "$2" ] && [ "$w" = "$3" ]; then echo "ok   $1 ($((SECONDS - start)) s)"; link phone; return; fi
     sleep 0.5
   done
   echo "FAIL $1: phone '$p' (expected '$2'), watch '$w' (expected '$3')"; FAILED=1; link phone; link watch

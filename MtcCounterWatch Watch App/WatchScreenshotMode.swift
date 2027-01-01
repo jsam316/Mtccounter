@@ -125,7 +125,10 @@ enum SyncCheck {
     private static var timer: Timer?
 
     static func startIfAsked(_ appState: WatchAppState) {
-        guard ProcessInfo.processInfo.arguments.contains("-mtcSync"), timer == nil else { return }
+        // Remembered, as the other device can open this app without the option.
+        let defaults = UserDefaults.standard
+        if ProcessInfo.processInfo.arguments.contains("-mtcSync") { defaults.set(true, forKey: "mtcSyncCheck") }
+        guard defaults.bool(forKey: "mtcSyncCheck"), timer == nil else { return }
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let ask = folder.appendingPathComponent("do.txt"), state = folder.appendingPathComponent("state.txt")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
