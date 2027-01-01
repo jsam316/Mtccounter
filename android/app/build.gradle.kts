@@ -14,7 +14,7 @@ android {
         applicationId = "com.mtc.counter"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "2.0" // the same features as version 2.0 of the iPhone app
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

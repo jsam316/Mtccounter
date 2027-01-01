@@ -1,0 +1,76 @@
+name: Android store files
+
+# What Google Play needs: full-size pictures, and the app bundle. The bundle
+# comes out unsigned, because the upload key must never be in this repository.
+# Both are printed into the logs ("MTCSTORE …", "MTCAAB …") as well.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/android-store.yml'
+      - 'android/store-screenshots.sh'
+      - 'android/shots.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-store-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: android
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :app:bundleRelease --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+      - name: Print the bundle
+        run: |
+          sha256sum app/build/outputs/bundle/release/app-release.aab
+          base64 -w 60000 app/build/outputs/bundle/release/app-release.aab | awk '{ print "MTCAAB " NR " " $0 }'
+
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: ./gradlew :app:assembleDebug --console=plain
+      - name: Photograph the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          working-directory: android
+          script: bash store-screenshots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: google-play-pictures
+          path: android/build/store

@@ -29,8 +29,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +61,7 @@ import com.mtc.counter.core.OffertorySignature
 import com.mtc.counter.core.shownRecap
 import com.mtc.counter.core.shownTitle
 import com.mtc.counter.core.tr
+import kotlinx.coroutines.delay
 
 /**
  * The offertory counting sheet for the service in progress, laid out like the
@@ -201,8 +204,21 @@ private fun Units(sheet: Offertory, info: OffertoryCurrency, column: OffertoryCo
 
 val OffertoryInk.color: Color get() = Color(0xFF000000 or rgb.toLong())
 
+/** How long after the last stroke a signature counts as finished. */
+private const val SIGNATURE_PAUSE = 5000L
+
+/** Once finished, a signature changes only by clearing it. One that was there when the screen opened is finished. */
 @Composable
-private fun SignatureBox(index: Int, signature: OffertorySignature, enabled: Boolean, onEdit: ((OffertorySignature) -> OffertorySignature) -> Unit) =
+private fun SignatureBox(index: Int, signature: OffertorySignature, enabled: Boolean, onEdit: ((OffertorySignature) -> OffertorySignature) -> Unit) {
+    var signing by remember { mutableStateOf(false) }
+    var penDown by remember { mutableStateOf(false) }
+    val finished = signature.isSigned && !signing
+    LaunchedEffect(signing, penDown) {
+        if (signing && !penDown) {
+            delay(SIGNATURE_PAUSE)
+            signing = false
+        }
+    }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${tr("Signature")} (${index + 1})", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
@@ -211,7 +227,7 @@ private fun SignatureBox(index: Int, signature: OffertorySignature, enabled: Boo
                 val chosen = ink.key == signature.color
                 val name = tr("{ink} pen", "ink" to tr(ink.title))
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.RadioButton) { onEdit { it.withColor(ink.key) } }
+                    Modifier.size(40.dp).clip(CircleShape).clickable(!finished, role = Role.RadioButton) { onEdit { it.withColor(ink.key) } }
                         .semantics { contentDescription = name; selected = chosen },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -220,9 +236,13 @@ private fun SignatureBox(index: Int, signature: OffertorySignature, enabled: Boo
                 }
             }
         }
-        SignaturePad(signature.strokes, OffertorySignature.ink(signature.color).color, enabled) { stroke -> onEdit { it.plusStroke(stroke) } }
+        SignaturePad(
+            signature.strokes, OffertorySignature.ink(signature.color).color, enabled, finished,
+            onPen = { down -> penDown = down; signing = true },
+        ) { stroke -> onEdit { it.plusStroke(stroke) } }
         OutlinedTextField(
             signature.name, { t -> onEdit { it.withName(t) } }, Modifier.fillMaxWidth(), label = { Text(tr("Name (optional)")) }, singleLine = true,
             shape = RoundedCornerShape(12.dp),
         )
     }
+}

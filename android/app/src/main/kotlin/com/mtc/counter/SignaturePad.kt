@@ -41,18 +41,22 @@ import kotlin.math.roundToInt
 /**
  * A white box to sign in. Strokes are reported in the signature's own grid
  * (0…1000 each way), so they look the same at any size and in the PDF.
+ *
+ * A [finished] signature takes no more strokes, so scrolling over it can't
+ * mark it. [onPen] says when the pen goes down (true) and up (false).
  */
 @Composable
-fun SignaturePad(strokes: List<List<Int>>, color: Color, enabled: Boolean, onStroke: (List<Int>) -> Unit) {
+fun SignaturePad(strokes: List<List<Int>>, color: Color, enabled: Boolean, finished: Boolean, onPen: (Boolean) -> Unit, onStroke: (List<Int>) -> Unit) {
     var current by remember { mutableStateOf(emptyList<Int>()) }
     val report by rememberUpdatedState(onStroke)
+    val pen by rememberUpdatedState(onPen)
     val shape = RoundedCornerShape(10.dp)
     val name = tr("Signature box")
     Box(
         Modifier.fillMaxWidth().aspectRatio(OffertorySignature.ASPECT.toFloat()).alpha(if (enabled) 1f else 0.55f).clip(shape)
             .background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline, shape).semantics { contentDescription = name }
-            .pointerInput(enabled) {
-                if (!enabled) return@pointerInput
+            .pointerInput(enabled, finished) {
+                if (!enabled || finished) return@pointerInput
                 awaitEachGesture {
                     fun add(at: Offset) {
                         fun grid(part: Float, whole: Int) = (part / whole * OffertorySignature.GRID).roundToInt().coerceIn(0, OffertorySignature.GRID)
@@ -65,14 +69,19 @@ fun SignaturePad(strokes: List<List<Int>>, color: Color, enabled: Boolean, onStr
                     }
                     // Taking every movement keeps the screen from scrolling under the pen.
                     val down = awaitFirstDown().also { it.consume() }
-                    current = emptyList()
-                    add(down.position)
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        change.historical.forEach { add(it.position) }
-                        add(change.position)
-                        change.consume()
+                    pen(true)
+                    try {
+                        current = emptyList()
+                        add(down.position)
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            change.historical.forEach { add(it.position) }
+                            add(change.position)
+                            change.consume()
+                        }
+                    } finally {
+                        pen(false)
                     }
                     val stroke = current
                     current = emptyList()
