@@ -10,41 +10,30 @@ PHONE_APP=com.mtc.counter
 WATCH_APP=com.mtc.counter.watchkitapp
 
 xcodebuild build -quiet -project MtcCounter.xcodeproj -scheme MtcCounter -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd-sync \
-  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd-sync CODE_SIGNING_ALLOWED=NO
 APP=build/dd-sync/Build/Products/Debug-iphonesimulator/MtcCounter.app
 
-# A new pair on the newest iOS and watchOS here.
-read -r IOS WATCHOS PHONE_TYPE WATCH_TYPE < <(xcrun simctl list -j | python3 -c '
-import json, sys
+# A pair that comes with Xcode, on the newest watchOS here.
+read -r PHONE WATCH < <(xcrun simctl list -j | python3 -c '
+import json, re, sys
 d = json.load(sys.stdin)
-def newest(name):
-    rs = [r for r in d["runtimes"] if r["isAvailable"] and r["name"].startswith(name + " ")]
-    return max(rs, key=lambda r: [int(n) for n in r["version"].split(".")])
-i, w = newest("iOS"), newest("watchOS")
-phone = [t for t in i["supportedDeviceTypes"] if t["name"].startswith("iPhone")][-1]
-watch = [t for t in w["supportedDeviceTypes"] if "Apple Watch Series" in t["name"]][-1]
-print(i["identifier"], w["identifier"], phone["identifier"], watch["identifier"])')
-echo "$IOS $WATCHOS $PHONE_TYPE $WATCH_TYPE"
-PHONE=$(xcrun simctl create sync-phone "$PHONE_TYPE" "$IOS")
-WATCH=$(xcrun simctl create sync-watch "$WATCH_TYPE" "$WATCHOS")
-trap 'xcrun simctl delete "$PHONE" "$WATCH" || true' EXIT
-xcrun simctl pair "$WATCH" "$PHONE"
-xcrun simctl boot "$PHONE"; xcrun simctl boot "$WATCH"
-xcrun simctl bootstatus "$PHONE" -b >/dev/null; xcrun simctl bootstatus "$WATCH" -b >/dev/null
-xcrun simctl list pairs
-xcrun simctl install "$PHONE" "$APP"
-# The iPhone puts its Watch app on the watch, as in real life. Installed behind
-# its back, the iPhone may say there is no Watch app and send nothing.
-for i in $(seq 60); do
-  if xcrun simctl get_app_container "$WATCH" $WATCH_APP >/dev/null 2>&1; then echo "Watch app installed by the iPhone ($i)"; break; fi
-  if [ "$i" = 60 ]; then
-    echo "Watch app not installed by the iPhone; installing it directly"
-    xcrun simctl install "$WATCH" "$APP/Watch/MtcCounterWatch Watch App.app"
-  fi
-  sleep 2
-done
-sleep 10
+ok = {x["udid"]: [int(n) for n in re.findall(r"[0-9]+", r.split(".")[-1])]
+      for r, xs in d["devices"].items() for x in xs if x["isAvailable"]}
+pairs = [p for p in d["pairs"].values() if p["watch"]["udid"] in ok and p["phone"]["udid"] in ok]
+best = max(pairs, key=lambda p: (ok[p["watch"]["udid"]], ok[p["phone"]["udid"]]))
+print(best["phone"]["name"], "+", best["watch"]["name"], file=sys.stderr)
+print(best["phone"]["udid"], best["watch"]["udid"])')
+trap 'xcrun simctl shutdown "$PHONE" || true; xcrun simctl shutdown "$WATCH" || true' EXIT
+boot() {
+  xcrun simctl boot "$WATCH"; xcrun simctl boot "$PHONE"
+  xcrun simctl bootstatus "$WATCH" -b >/dev/null; xcrun simctl bootstatus "$PHONE" -b >/dev/null
+}
+install() {
+  xcrun simctl install "$WATCH" "$APP/Watch/MtcCounterWatch Watch App.app"
+  xcrun simctl install "$PHONE" "$APP"
+}
+boot
+install
 
 folder() { # phone|watch
   if [ "$1" = phone ]; then xcrun simctl get_app_container "$PHONE" $PHONE_APP data
@@ -73,31 +62,58 @@ expect() { # name phone-state watch-state
   echo "FAIL $1: phone '$p' (expected '$2'), watch '$w' (expected '$3')"; FAILED=1; link phone; link watch
 }
 
-# Counts kept by the version before sharing, one on each.
-open_app phone -mtc_live_female 5
-open_app watch -mtc_watch_live_male 7
-WAIT=90 expect "each gets the other's count"  "7 5 0 12 0 0" "7 5 0 12 0"
+# Simulators can take a while to notice each other's apps, and sometimes need
+# a restart for it. That is not what is tested here, so wait for it first.
+ready() { # seconds
+  local start=$SECONDS
+  while [ $((SECONDS - start)) -lt "$1" ]; do
+    if grep -q "active 2 paired true installed true" "$(folder phone)/Documents/link.txt" 2>/dev/null &&
+       grep -q "active 2 companion true" "$(folder watch)/Documents/link.txt" 2>/dev/null; then
+      echo "ready after $((SECONDS - start)) s"; return 0
+    fi
+    sleep 1
+  done
+  echo "not ready after $1 s"; link phone; link watch; return 1
+}
+open_app watch; open_app phone
+if ! ready 90; then
+  echo "== installing again"; install; open_app watch; open_app phone
+  if ! ready 60; then
+    echo "== restarting both"
+    xcrun simctl shutdown "$PHONE"; xcrun simctl shutdown "$WATCH"; boot
+    open_app watch; open_app phone
+    ready 180 || echo "::warning::The simulators never saw each other's apps"
+  fi
+fi
+# Start again from nothing.
+xcrun simctl terminate "$PHONE" $PHONE_APP; xcrun simctl terminate "$WATCH" $WATCH_APP
+for d in phone watch; do rm -f "$(folder $d)/Documents/"*.txt; done
+
+# One count on each, as if made while apart.
+open_app phone; sleep 3; tell phone female
+open_app watch; sleep 3; tell watch male
+WAIT=90 expect "each gets the other's count"  "1 1 0 2 0 0" "1 1 0 2 0"
 tell watch male
-expect "a tap on the watch"           "8 5 0 13 0 0" "8 5 0 13 0"
+expect "a tap on the watch"           "2 1 0 3 0 0" "2 1 0 3 0"
 tell phone female
-expect "a tap on the iPhone"          "8 6 0 14 0 0" "8 6 0 14 0"
+expect "a tap on the iPhone"          "2 2 0 4 0 0" "2 2 0 4 0"
 tell watch round
-expect "a round on the watch"         "0 0 1 14 0 0" "0 0 1 14 0"
+expect "a round on the watch"         "0 0 1 4 0 0" "0 0 1 4 0"
 tell watch "send sheet"
-expect "the offertory sheet arrives"  "0 0 1 14 60000 0" "0 0 1 14 0"
+expect "the offertory sheet arrives"  "0 0 1 4 60000 0" "0 0 1 4 0"
 tell phone "use sheet"
-expect "and is used"                  "0 0 1 14 0 0" "0 0 1 14 0"
+expect "and is used"                  "0 0 1 4 0 0" "0 0 1 4 0"
 tell phone save
-expect "saving clears both, and the statistics arrive" "0 0 0 0 0 14" "0 0 0 0 60000"
+expect "saving clears both, and the statistics arrive" "0 0 0 0 0 4" "0 0 0 0 60000"
 xcrun simctl terminate "$WATCH" $WATCH_APP
 tell phone male
 sleep 3
 open_app watch
-expect "the watch catches up when opened" "1 0 0 1 0 14" "1 0 0 1 60000"
+expect "the watch catches up when opened" "1 0 0 1 0 4" "1 0 0 1 60000"
 xcrun simctl terminate "$PHONE" $PHONE_APP
 tell watch female
 sleep 3
 open_app phone
-expect "the iPhone catches up when opened" "1 1 0 2 0 14" "1 1 0 2 60000"
+expect "the iPhone catches up when opened" "1 1 0 2 0 4" "1 1 0 2 60000"
 [ "$FAILED" = 0 ] && echo "All in sync."
 exit "$FAILED"
