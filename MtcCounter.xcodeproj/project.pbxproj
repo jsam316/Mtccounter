@@ -21,6 +21,7 @@
 		B00000000000000000000014 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000016 /* Backup.swift */; };
 		B00000000000000000000030 /* Statistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000030 /* Statistics.swift */; };
 		B00000000000000000000015 /* Offertory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000017 /* Offertory.swift */; };
+		B00000000000000000000040 /* SharedCount.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000040 /* SharedCount.swift */; };
 		B00000000000000000000016 /* OffertoryData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* OffertoryData.swift */; };
 		B00000000000000000000019 /* ServiceDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001B /* ServiceDetails.swift */; };
 		B00000000000000000000017 /* OffertoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000019 /* OffertoryView.swift */; };
@@ -32,6 +33,7 @@
 		B0000000000000000000000D /* WatchRoundsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000000E /* WatchRoundsView.swift */; };
 		B0000000000000000000000E /* WatchAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000000F /* WatchAppState.swift */; };
 		B0000000000000000000001A /* Offertory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000017 /* Offertory.swift */; };
+		B00000000000000000000041 /* SharedCount.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000040 /* SharedCount.swift */; };
 		B0000000000000000000001B /* OffertoryData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* OffertoryData.swift */; };
 		B0000000000000000000001C /* WatchOffertoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001C /* WatchOffertoryView.swift */; };
 		B0000000000000000000001D /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001D /* WatchLink.swift */; };
@@ -88,6 +90,7 @@
 		A00000000000000000000016 /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		A00000000000000000000030 /* Statistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Statistics.swift; sourceTree = "<group>"; };
 		A00000000000000000000017 /* Offertory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Offertory.swift; sourceTree = "<group>"; };
+		A00000000000000000000040 /* SharedCount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedCount.swift; sourceTree = "<group>"; };
 		A00000000000000000000018 /* OffertoryData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffertoryData.swift; sourceTree = "<group>"; };
 		A0000000000000000000001B /* ServiceDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceDetails.swift; sourceTree = "<group>"; };
 		A00000000000000000000019 /* OffertoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffertoryView.swift; sourceTree = "<group>"; };
@@ -182,6 +185,7 @@
 				A00000000000000000000016 /* Backup.swift */,
 				A00000000000000000000030 /* Statistics.swift */,
 				A00000000000000000000017 /* Offertory.swift */,
+				A00000000000000000000040 /* SharedCount.swift */,
 				A00000000000000000000018 /* OffertoryData.swift */,
 				A0000000000000000000001B /* ServiceDetails.swift */,
 				A00000000000000000000022 /* MalayalamData.swift */,
@@ -324,6 +328,7 @@
 				B00000000000000000000014 /* Backup.swift in Sources */,
 				B00000000000000000000030 /* Statistics.swift in Sources */,
 				B00000000000000000000015 /* Offertory.swift in Sources */,
+				B00000000000000000000040 /* SharedCount.swift in Sources */,
 				B00000000000000000000016 /* OffertoryData.swift in Sources */,
 				B00000000000000000000019 /* ServiceDetails.swift in Sources */,
 				B00000000000000000000023 /* MalayalamData.swift in Sources */,
@@ -347,6 +352,7 @@
 				B0000000000000000000000E /* WatchAppState.swift in Sources */,
 				B0000000000000000000000F /* AttendanceRecord.swift in Sources */,
 				B0000000000000000000001A /* Offertory.swift in Sources */,
+				B00000000000000000000041 /* SharedCount.swift in Sources */,
 				B0000000000000000000001B /* OffertoryData.swift in Sources */,
 				B0000000000000000000001C /* WatchOffertoryView.swift in Sources */,
 				B0000000000000000000001D /* WatchLink.swift in Sources */,
@@ -496,7 +502,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.mtc.counter";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -527,7 +533,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.mtc.counter";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -549,7 +555,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "com.mtc.counter";
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.mtc.counter.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -573,7 +579,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "com.mtc.counter";
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.mtc.counter.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;

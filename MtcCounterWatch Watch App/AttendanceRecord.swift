@@ -1,6 +1,6 @@
 import Foundation
 
-struct Round: Codable, Identifiable {
+struct Round: Codable, Identifiable, Equatable {
     var id: UUID = UUID()
     var male: Int
     var female: Int

@@ -1,0 +1,31 @@
+name: iPhone and Watch sync
+
+# Runs both apps on a paired iPhone and Apple Watch simulator and checks that
+# counts, the offertory sheet and the statistics travel between them
+# (tools/sync-check.sh). Runs on working branches and on request; never on main.
+
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'MtcCounter/PhoneWatchLink.swift'
+      - 'MtcCounter/MtcCounterApp.swift'
+      - 'MtcCounter/Models/SharedCount.swift'
+      - 'MtcCounter/Models/AppState.swift'
+      - 'MtcCounterWatch Watch App/WatchLink.swift'
+      - 'MtcCounterWatch Watch App/WatchAppState.swift'
+      - 'tools/sync-check.sh'
+      - '.github/workflows/sync-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the two apps together
+        run: bash tools/sync-check.sh

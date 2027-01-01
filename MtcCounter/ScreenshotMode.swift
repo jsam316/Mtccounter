@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import WatchConnectivity
 import UIKit
 
 /// Debug builds only: launch options used by tools/screenshots.sh to take
@@ -124,6 +125,41 @@ enum ScreenshotMode {
             for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
             }
+        }
+    }
+}
+
+/// Debug builds only: `-mtcSync`, used by tools/sync-check.sh to drive this app
+/// without touching the screen. It does what Documents/do.txt says and keeps
+/// writing what it holds to Documents/state.txt.
+enum SyncCheck {
+    private static var timer: Timer?
+
+    static func startIfAsked(_ appState: AppState) {
+        // Remembered, as the other device can open this app without the option.
+        let defaults = UserDefaults.standard
+        if ProcessInfo.processInfo.arguments.contains("-mtcSync") { defaults.set(true, forKey: "mtcSyncCheck") }
+        guard defaults.bool(forKey: "mtcSyncCheck"), timer == nil else { return }
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let ask = folder.appendingPathComponent("do.txt"), state = folder.appendingPathComponent("state.txt")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
+            if let what = try? String(contentsOf: ask, encoding: .utf8) {
+                try? FileManager.default.removeItem(at: ask)
+                switch what.trimmingCharacters(in: .whitespacesAndNewlines) {
+                case "male": appState.male += 1
+                case "female": appState.female += 1
+                case "round": _ = appState.addRound()
+                case "use sheet": appState.acceptWatchOffertory()
+                case "save": appState.saveCurrentRecord()
+                default: break
+                }
+            }
+            let line = "\(appState.male) \(appState.female) \(appState.rounds.count) \(appState.grandTotal) \(appState.incomingWatchOffertory?.totalMinor ?? 0) \(appState.records.first?.total ?? 0)"
+            try? line.write(to: state, atomically: true, encoding: .utf8)
+            let s = WCSession.default
+            let link = "active \(s.activationState.rawValue) paired \(s.isPaired) installed \(s.isWatchAppInstalled) reachable \(s.isReachable) got \(s.receivedApplicationContext.keys.sorted()) \(PhoneWatchLink.shared.problem)"
+            try? link.write(to: folder.appendingPathComponent("link.txt"), atomically: true, encoding: .utf8)
         }
     }
 }

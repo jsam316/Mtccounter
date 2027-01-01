@@ -12,6 +12,7 @@ on:
       # Compiled into the Watch app too.
       - 'MtcCounter/Models/Offertory.swift'
       - 'MtcCounter/Models/OffertoryData.swift'
+      - 'MtcCounter/Models/SharedCount.swift'
       - 'MtcCounter/SignaturePad.swift'
       - 'MtcCounter.xcodeproj/**'
       - 'tools/watch-screenshots.sh'

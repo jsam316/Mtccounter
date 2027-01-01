@@ -395,6 +395,8 @@ enum OffertoryTransfer {
     static let sentAtKey = "offertorySentAt"
     /// A sheet is a few KB; anything far larger is not one.
     static let maxBytes = 256 * 1024
+    /// Most the watch sends: Apple's limit is 256 KB with the count in it too.
+    static let maxSendBytes = 128 * 1024
 
     static func encode(_ sheet: Offertory) -> Data? { try? JSONEncoder().encode(sheet) }
 
